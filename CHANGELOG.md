@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Nothing yet.
 
+## [0.1.7] - 2026-12-31
+
+### Added
+- AI Write: toolbar button opens a guided modal — describe the script, pick language and target environment, add optional requirements, then click Generate. The Anthropic API (claude-haiku-4-5) produces a complete, shebang'd, ready-to-run script. Result can be copied to clipboard, inserted into the current file, or dropped into a new script. Requires `ANTHROPIC_API_KEY` env var on the server.
+
 ## [0.1.6] - 2026-12-31
 
 ### Changed

@@ -3,6 +3,8 @@ import http.server
 import json
 import mimetypes
 import os
+import urllib.error
+import urllib.request
 import pathlib
 import secrets
 import signal
@@ -519,8 +521,115 @@ class ScriptEditorHandler(http.server.BaseHTTPRequestHandler):
                 self._send_error_json(409, str(e))
             except PermissionError as e:
                 self._send_error_json(403, str(e))
+        elif path == "/api/ai/generate":
+            body = self._read_body()
+            if body is None:
+                return
+            try:
+                data = json.loads(body)
+            except json.JSONDecodeError as e:
+                self._send_error_json(400, str(e))
+                return
+            self._handle_ai_generate(data)
         else:
             self._send_error_json(404, "API endpoint not found")
+
+    # ------------------------------------------------------------------
+    # AI script generation
+    # ------------------------------------------------------------------
+    _AI_SYSTEM = (
+        "You are an expert script writer for Termux on Android and Linux systems.\n"
+        "Generate a complete, production-ready script.\n\n"
+        "CRITICAL OUTPUT RULES:\n"
+        "- Output ONLY the raw script code. No markdown. No code fences. No explanation. No preamble.\n"
+        "- The very first character of your response must be # (the shebang line).\n"
+        "- End with exactly one trailing newline.\n\n"
+        "Script quality rules:\n"
+        "- Use the correct shebang: #!/usr/bin/env bash, #!/usr/bin/env python3, or #!/usr/bin/env node\n"
+        "- For Bash: add 'set -euo pipefail' on the second line unless sourcing is needed\n"
+        "- Write clear comments for non-obvious logic only\n"
+        "- Handle errors with helpful messages (echo to stderr, exit non-zero)\n"
+        "- Make the script immediately runnable with no modifications needed\n"
+        "- Keep it concise; prefer well-known stdlib/builtin tools over external dependencies"
+    )
+
+    _LANG_HINTS = {
+        "bash":       "Write this as a Bash script.",
+        "python":     "Write this as a Python 3 script.",
+        "javascript": "Write this as a Node.js script.",
+    }
+
+    _ENV_HINTS = {
+        "termux": "The script runs on Termux (Android). Use Termux-compatible paths and commands.",
+        "linux":  "The script runs on a standard Linux system.",
+        "any":    "The script should be portable across Termux and Linux.",
+    }
+
+    def _handle_ai_generate(self, data):
+        api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+        if not api_key:
+            self._send_error_json(503, "ANTHROPIC_API_KEY environment variable is not set. "
+                                       "Run: export ANTHROPIC_API_KEY=your_key_here")
+            return
+
+        description = str(data.get("description", "")).strip()
+        if not description:
+            self._send_error_json(400, "description is required")
+            return
+
+        language    = str(data.get("language", "auto")).lower()
+        environment = str(data.get("environment", "termux")).lower()
+        details     = str(data.get("details", "")).strip()
+
+        parts = [f"Create a script that: {description}"]
+        if details:
+            parts.append(f"Additional requirements:\n{details}")
+        lang_hint = self._LANG_HINTS.get(language, "")
+        if lang_hint:
+            parts.append(lang_hint)
+        env_hint = self._ENV_HINTS.get(environment, "")
+        if env_hint:
+            parts.append(env_hint)
+
+        payload = json.dumps({
+            "model": "claude-haiku-4-5-20251001",
+            "max_tokens": 4096,
+            "system": self._AI_SYSTEM,
+            "messages": [{"role": "user", "content": "\n\n".join(parts)}],
+        }).encode()
+
+        req = urllib.request.Request(
+            "https://api.anthropic.com/v1/messages",
+            data=payload,
+            headers={
+                "x-api-key": api_key,
+                "anthropic-version": "2023-06-01",
+                "content-type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                result = json.loads(resp.read())
+            script = result["content"][0]["text"]
+            # Strip accidental markdown fences the model may add
+            if script.startswith("```"):
+                lines = script.splitlines()
+                script = "\n".join(
+                    lines[1:-1] if lines[-1].strip() == "```" else lines[1:]
+                )
+            self._send_json(200, {"script": script})
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode(errors="replace")
+            try:
+                msg = json.loads(body).get("error", {}).get("message", body)
+            except Exception:
+                msg = body
+            self._send_error_json(502, f"Anthropic API error {exc.code}: {msg}")
+        except urllib.error.URLError as exc:
+            self._send_error_json(502, f"Network error: {exc.reason}")
+        except Exception as exc:
+            self._send_error_json(500, str(exc))
 
     def _serve_static(self, path):
         # Normalize path

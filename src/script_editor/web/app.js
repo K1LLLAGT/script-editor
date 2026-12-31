@@ -29,6 +29,9 @@ let _activeTab = null;
 let _highlightLang = null;
 let _highlightRaf = null;
 
+// AI Write — holds generated script to inject after new-file creation
+let _pendingAiContent = null;
+
 // File search
 let _fileList = []; // cached full list from loadFileList
 
@@ -867,6 +870,120 @@ $("btn-backups-close").addEventListener("click", () => {
     $("backups-modal").classList.add("hidden");
 });
 
+// ============================================================
+// AI Write
+// ============================================================
+let _aiLastScript = "";
+
+function _aiShowSection(id) {
+    for (const s of ["ai-write-form-section", "ai-write-result-section", "ai-write-loading-section"]) {
+        $s(s, s === id);
+    }
+}
+
+function $s(id, visible) {
+    $(id).classList.toggle("hidden", !visible);
+}
+
+$("btn-ai-write").addEventListener("click", () => {
+    _aiShowSection("ai-write-form-section");
+    $s("btn-ai-use", false);
+    $s("btn-ai-generate", true);
+    $("ai-desc-input").value = "";
+    $("ai-details-input").value = "";
+    $("ai-write-modal").classList.remove("hidden");
+    setTimeout(() => $("ai-desc-input").focus(), 50);
+});
+
+$("btn-ai-cancel").addEventListener("click", () => {
+    $("ai-write-modal").classList.add("hidden");
+});
+
+$("ai-write-modal").addEventListener("click", (e) => {
+    if (e.target === $("ai-write-modal")) $("ai-write-modal").classList.add("hidden");
+});
+
+async function _runAiGenerate() {
+    const description = $("ai-desc-input").value.trim();
+    if (!description) {
+        $("ai-desc-input").focus();
+        showToast("Please describe what the script should do.", "error");
+        return;
+    }
+    if (!_adapter || !_adapter.generateScript) {
+        showToast("AI Write requires Termux server mode with ANTHROPIC_API_KEY set.", "error");
+        return;
+    }
+    _aiShowSection("ai-write-loading-section");
+    $s("btn-ai-generate", false);
+    $s("btn-ai-use", false);
+    try {
+        const result = await _adapter.generateScript({
+            description,
+            language:    $("ai-lang-select").value,
+            environment: $("ai-env-select").value,
+            details:     $("ai-details-input").value.trim(),
+        });
+        _aiLastScript = result.script || "";
+        $("ai-result-pre").textContent = _aiLastScript;
+        _aiShowSection("ai-write-result-section");
+        $s("btn-ai-use", true);
+        $s("btn-ai-generate", false);
+    } catch (e) {
+        _aiShowSection("ai-write-form-section");
+        $s("btn-ai-generate", true);
+        showToast("AI generation failed: " + e.message, "error");
+    }
+}
+
+$("btn-ai-generate").addEventListener("click", _runAiGenerate);
+
+$("btn-ai-regenerate").addEventListener("click", () => {
+    _aiShowSection("ai-write-form-section");
+    $s("btn-ai-use", false);
+    $s("btn-ai-generate", true);
+});
+
+$("btn-ai-copy").addEventListener("click", () => {
+    if (!_aiLastScript) return;
+    navigator.clipboard.writeText(_aiLastScript).then(() => {
+        showToast("Script copied to clipboard.", "success");
+    }).catch(() => {
+        showToast("Copy failed — select the code and copy manually.", "error");
+    });
+});
+
+$("btn-ai-use").addEventListener("click", () => {
+    if (!_aiLastScript) return;
+    $("ai-write-modal").classList.add("hidden");
+    // Infer filename from first shebang line if no file is open
+    if (!_currentFile) {
+        const shebang = (_aiLastScript.match(/^#!.*?(bash|python3?|node)\b/) || [])[1] || "sh";
+        const extMap = { bash: "sh", python3: "py", python: "py", node: "js" };
+        const suggestedName = "ai-script." + (extMap[shebang] || "sh");
+        // Open the new-file dialog pre-filled
+        $("new-file-name-input").value = suggestedName;
+        $("new-file-modal").classList.remove("hidden");
+        // After the user creates the file, the editor will be populated via open.
+        // Store the AI script so we can inject it once the file is created.
+        _pendingAiContent = _aiLastScript;
+        return;
+    }
+    elEditor.value = _aiLastScript;
+    setUnsaved(true);
+    scheduleHighlight();
+    updateLineNumbers();
+    updateStatus();
+    showToast("Script inserted into editor.", "success");
+});
+
+$("ai-desc-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        _runAiGenerate();
+    }
+});
+
 // Export button
 $("btn-export").addEventListener("click", () => {
     if (!_currentFile) return;
@@ -1014,11 +1131,22 @@ async function createNewFile() {
     const name = elNewFileNameInput.value.trim();
     if (!name) return;
     elNewFileModal.classList.add("hidden");
+    const aiContent = _pendingAiContent;
+    _pendingAiContent = null;
     try {
         await _adapter.createNew(name, null);
         await loadFileList();
         await openFile(name);
-        showToast("Created " + name, "success");
+        if (aiContent) {
+            elEditor.value = aiContent;
+            setUnsaved(true);
+            scheduleHighlight();
+            updateLineNumbers();
+            updateStatus();
+            showToast("Created " + name + " with AI-generated script.", "success");
+        } else {
+            showToast("Created " + name, "success");
+        }
     } catch (e) {
         showToast("Failed to create: " + e.message, "error");
     }

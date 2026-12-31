@@ -191,6 +191,16 @@ class TermuxAdapter {
         if (!resp.ok) throw new Error(data.error || "create failed");
         return data;
     }
+
+    async generateScript({ description, language = "auto", environment = "termux", details = "" }) {
+        const resp = await this._fetch("./api/ai/generate", {
+            method: "POST",
+            body: JSON.stringify({ description, language, environment, details }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || "generation failed");
+        return data;
+    }
 }
 
 // ============================================================
