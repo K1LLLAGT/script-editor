@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Nothing yet.
 
+## [0.1.3] - 2026-12-31
+
+### Changed
+- Full UI overhaul: inline SVG icon library replaces all emoji buttons; toolbar redesigned with grouped pill-shaped button containers; deeper `#0e0e12` background with `#7b6ef6` indigo-purple accent; modal sections with header/body/actions dividers; export modal uses card-style radio options; sidebar widened to 240 px.
+
 ## [0.1.2] - 2026-12-31
 
 ### Changed
@@ -71,7 +76,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Log redaction for query strings containing tokens.
 - Wake-lock management via `termux-wake-lock` / `termux-wake-unlock`.
 
-[Unreleased]: https://github.com/K1LLLAGT/script-editor/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/K1LLLAGT/script-editor/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/K1LLLAGT/script-editor/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/K1LLLAGT/script-editor/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/K1LLLAGT/script-editor/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/K1LLLAGT/script-editor/releases/tag/v0.1.0
