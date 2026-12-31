@@ -7,14 +7,79 @@
     <title>Script Editor</title>
     <link rel="stylesheet" href="./styles.css">
     <link rel="manifest" href="./manifest.webmanifest">
-    <meta name="theme-color" content="#111113">
+    <meta name="theme-color" content="#0e0e12">
 </head>
 <body>
+
+<!-- SVG icon library -->
+<svg class="icon-defs" aria-hidden="true" focusable="false">
+<defs>
+<symbol id="ic-save" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13 13H3a1 1 0 0 1-1-1V4l3-3h7a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1z"/>
+  <path d="M5 1v4h6V1"/><path d="M5 9h6v4H5z"/>
+</symbol>
+<symbol id="ic-play" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M5 3l8 5-8 5V3z"/>
+</symbol>
+<symbol id="ic-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2.5 8.5l3.5 3.5 7.5-7.5"/>
+</symbol>
+<symbol id="ic-template" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="3" y="2" width="10" height="12" rx="1"/>
+  <path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3"/>
+</symbol>
+<symbol id="ic-search" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+  <circle cx="6.5" cy="6.5" r="4"/><path d="M10 10l3.5 3.5"/>
+</symbol>
+<symbol id="ic-trash" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2 4h12M5 4V3h6v1M6.5 7v5M9.5 7v5M3.5 4l1 9h7l1-9"/>
+</symbol>
+<symbol id="ic-export" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M6 2h7v7"/><path d="M13 2L7 8"/>
+  <path d="M9 5H3a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V8"/>
+</symbol>
+<symbol id="ic-clock" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2"/>
+</symbol>
+<symbol id="ic-download" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M8 2v8"/><path d="M5 7l3 3 3-3"/><path d="M2 12h12"/>
+</symbol>
+<symbol id="ic-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+  <circle cx="8" cy="8" r="3"/>
+  <path d="M8 1.5v1M8 13.5v1M1.5 8h1M13.5 8h1M3.4 3.4l.7.7M11.9 11.9l.7.7M11.9 3.4l-.7.7M4.1 11.9l-.7.7"/>
+</symbol>
+<symbol id="ic-menu" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+  <path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>
+</symbol>
+<symbol id="ic-plus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+  <path d="M8 3v10M3 8h10"/>
+</symbol>
+<symbol id="ic-folder" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+  <path d="M2 5.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5.5z"/>
+</symbol>
+<symbol id="ic-refresh" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M13.5 8A5.5 5.5 0 1 1 8 2.5H11"/>
+  <path d="M11 .5v4H7"/>
+</symbol>
+<symbol id="ic-exec" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3.5 5l3.5 3-3.5 3"/><path d="M9 11h4"/>
+</symbol>
+<symbol id="ic-close" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+  <path d="M4 4l8 8M12 4l-8 8"/>
+</symbol>
+<symbol id="ic-up" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 10l4-4 4 4"/>
+</symbol>
+<symbol id="ic-down" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M4 6l4 4 4-4"/>
+</symbol>
+</defs>
+</svg>
 
 <!-- Loading overlay -->
 <div id="loading-overlay" class="visible" role="status" aria-label="Loading">
     <div class="spinner"></div>
-    <span>Loading Script Editor...</span>
+    <span>Loading Script Editor&#8230;</span>
 </div>
 
 <!-- Session locked screen -->
@@ -27,7 +92,7 @@
     </div>
     <form id="token-input-form" autocomplete="off">
         <label class="sr-only" for="token-input">Session Token</label>
-        <input type="password" id="token-input" placeholder="Paste session token..." autocomplete="off" spellcheck="false">
+        <input type="password" id="token-input" placeholder="Paste session token&#8230;" autocomplete="off" spellcheck="false">
         <button type="submit" class="btn-primary">Connect</button>
     </form>
     <div id="token-error" class="text-muted"></div>
@@ -38,7 +103,7 @@
     <div class="screen-icon">&#128684;</div>
     <div class="screen-title">Server Not Running</div>
     <div class="screen-body">
-        No Script Editor server was found. Run <code>script-editor</code> in Termux to start the server,
+        No Script Editor server was found. Run <code>script-editor</code> in Termux to start it,
         or use <strong>standalone mode</strong> to edit files locally in this browser.
     </div>
     <button id="use-standalone-btn" class="btn-primary">Use Standalone Mode</button>
@@ -46,70 +111,97 @@
 
 <!-- Main app -->
 <div id="app">
+
     <!-- Header -->
     <header id="header" role="banner">
-        <button id="btn-menu" class="btn-icon mobile-menu-btn" aria-label="Open file list" title="Open file list">&#9776;</button>
+        <button id="btn-menu" class="btn-icon mobile-menu-btn" aria-label="Open file list" title="Open file list">
+            <svg class="icon" aria-hidden="true"><use href="#ic-menu"/></svg>
+        </button>
         <div id="logo" aria-label="Script Editor">
-            <img src="./icon.svg" alt="" width="24" height="24" aria-hidden="true">
-            Script Editor
+            <img src="./icon.svg" alt="" width="20" height="20" aria-hidden="true">
+            <span>Script Editor</span>
         </div>
-        <span id="mode-badge" aria-label="Mode">Termux</span>
-        <span id="unsaved-badge" aria-live="polite">Unsaved</span>
         <div id="header-spacer"></div>
-        <div id="header-actions">
-            <button id="btn-toggle-theme" class="btn-icon" title="Toggle light/dark mode" aria-label="Toggle theme">&#9788;</button>
-        </div>
+        <span id="mode-badge" aria-label="Mode">Termux</span>
+        <span id="unsaved-badge" aria-live="polite">&#9679; Unsaved</span>
+        <button id="btn-toggle-theme" class="btn-icon" title="Toggle light/dark mode" aria-label="Toggle theme">
+            <svg class="icon" aria-hidden="true"><use href="#ic-sun"/></svg>
+        </button>
     </header>
 
     <!-- Sidebar -->
     <aside id="sidebar" aria-label="File list">
         <div id="sidebar-header">
-            <span id="sidebar-title">Scripts</span>
-            <button id="btn-refresh-list" class="btn-sm" title="Refresh file list" aria-label="Refresh">&#8635;</button>
+            <span id="sidebar-title">Explorer</span>
+            <button id="btn-refresh-list" class="btn-sm" title="Refresh file list" aria-label="Refresh">
+                <svg class="icon" aria-hidden="true"><use href="#ic-refresh"/></svg>
+            </button>
         </div>
         <div id="file-list" role="listbox" aria-label="Script files"></div>
         <div id="sidebar-footer">
-            <button id="btn-new-file" class="btn-full">&#43; New Script</button>
-            <button id="btn-open-local" class="btn-full">&#128194; Open Local File</button>
+            <button id="btn-new-file" class="btn-full">
+                <svg class="icon" aria-hidden="true"><use href="#ic-plus"/></svg>
+                New Script
+            </button>
+            <button id="btn-open-local" class="btn-full">
+                <svg class="icon" aria-hidden="true"><use href="#ic-folder"/></svg>
+                Open File
+            </button>
         </div>
     </aside>
 
     <!-- Main editor area -->
     <main id="main" role="main">
+
         <!-- Toolbar -->
         <div id="editor-toolbar" role="toolbar" aria-label="Editor actions">
             <span id="current-file-name" aria-label="Current file">No file open</span>
             <div class="toolbar-sep"></div>
-            <button id="btn-save" class="btn-toolbar primary" title="Save (Ctrl+S)" aria-label="Save">
-                &#128190; <span>Save</span>
-            </button>
-            <button id="btn-run" class="btn-toolbar success" title="Run script" aria-label="Run">
-                &#9654; <span>Run</span>
-            </button>
-            <button id="btn-validate" class="btn-toolbar" title="Validate syntax" aria-label="Validate">
-                &#10003; <span>Validate</span>
-            </button>
-            <button id="btn-template" class="btn-toolbar" title="Insert template" aria-label="Templates">
-                &#128196; <span>Template</span>
-            </button>
-            <button id="btn-find" class="btn-toolbar" title="Find/Replace (Ctrl+F)" aria-label="Find">
-                &#128269;
-            </button>
-            <div class="toolbar-sep"></div>
-            <button id="btn-delete" class="btn-toolbar danger" title="Delete script" aria-label="Delete">
-                &#128465;
-            </button>
-            <button id="btn-exec-toggle" class="btn-toolbar" title="Toggle executable" aria-label="Toggle executable">+x</button>
-            <button id="btn-backups" class="btn-toolbar" title="Backups" aria-label="Backups">&#128197;</button>
-            <button id="btn-export" class="btn-toolbar" title="Export" aria-label="Export">&#8599;</button>
+            <div class="btn-group">
+                <button id="btn-save" class="btn-toolbar primary" title="Save (Ctrl+S)" aria-label="Save">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-save"/></svg>
+                    <span>Save</span>
+                </button>
+                <button id="btn-run" class="btn-toolbar success" title="Run script" aria-label="Run">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-play"/></svg>
+                    <span>Run</span>
+                </button>
+                <button id="btn-validate" class="btn-toolbar" title="Validate syntax" aria-label="Validate">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-check"/></svg>
+                    <span>Validate</span>
+                </button>
+            </div>
+            <div class="btn-group">
+                <button id="btn-template" class="btn-toolbar" title="Insert template" aria-label="Templates">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-template"/></svg>
+                    <span>Template</span>
+                </button>
+                <button id="btn-find" class="btn-toolbar" title="Find/Replace (Ctrl+F)" aria-label="Find">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg>
+                </button>
+            </div>
+            <div class="btn-group">
+                <button id="btn-exec-toggle" class="btn-toolbar" title="Toggle executable" aria-label="Toggle executable">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-exec"/></svg>
+                </button>
+                <button id="btn-backups" class="btn-toolbar" title="Backups" aria-label="Backups">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-clock"/></svg>
+                </button>
+                <button id="btn-export" class="btn-toolbar" title="Export" aria-label="Export">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-export"/></svg>
+                </button>
+                <button id="btn-delete" class="btn-toolbar danger" title="Delete script" aria-label="Delete">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-trash"/></svg>
+                </button>
+            </div>
             <div id="toolbar-spacer"></div>
             <button id="btn-save-local" class="btn-toolbar" title="Save to local file" aria-label="Save local">
-                &#11015;
+                <svg class="icon" aria-hidden="true"><use href="#ic-download"/></svg>
             </button>
             <div id="font-size-control" aria-label="Font size">
-                <button id="btn-font-down" title="Decrease font size" aria-label="Decrease font">A-</button>
+                <button id="btn-font-down" title="Decrease font size" aria-label="Decrease font size">A&#8722;</button>
                 <span id="font-size-display">14</span>
-                <button id="btn-font-up" title="Increase font size" aria-label="Increase font">A+</button>
+                <button id="btn-font-up" title="Increase font size" aria-label="Increase font size">A+</button>
             </div>
         </div>
 
@@ -124,20 +216,26 @@
                 autocomplete="off"
                 aria-label="Script editor"
                 aria-multiline="true"
-                placeholder="Open or create a script to begin editing..."></textarea>
+                placeholder="Open or create a script to begin editing&#8230;"></textarea>
         </div>
 
         <!-- Find/Replace bar -->
         <div id="find-bar" role="search" aria-label="Find and replace">
             <label class="sr-only" for="find-input">Find</label>
-            <input type="text" id="find-input" placeholder="Find..." aria-label="Search term">
+            <input type="text" id="find-input" placeholder="Find&#8230;" aria-label="Search term">
             <label class="sr-only" for="replace-input">Replace</label>
-            <input type="text" id="replace-input" placeholder="Replace..." aria-label="Replacement text">
-            <button id="btn-find-prev" class="btn-sm" aria-label="Find previous">&#8593;</button>
-            <button id="btn-find-next" class="btn-sm" aria-label="Find next">&#8595;</button>
+            <input type="text" id="replace-input" placeholder="Replace&#8230;" aria-label="Replacement text">
+            <button id="btn-find-prev" class="btn-sm" aria-label="Find previous">
+                <svg class="icon" aria-hidden="true"><use href="#ic-up"/></svg>
+            </button>
+            <button id="btn-find-next" class="btn-sm" aria-label="Find next">
+                <svg class="icon" aria-hidden="true"><use href="#ic-down"/></svg>
+            </button>
             <button id="btn-replace-one" class="btn-sm" aria-label="Replace">Replace</button>
             <button id="btn-replace-all" class="btn-sm" aria-label="Replace all">All</button>
-            <button id="btn-find-close" class="btn-sm" aria-label="Close find bar">&#10005;</button>
+            <button id="btn-find-close" class="btn-sm" aria-label="Close find bar">
+                <svg class="icon" aria-hidden="true"><use href="#ic-close"/></svg>
+            </button>
         </div>
 
         <!-- Validation results -->
@@ -149,10 +247,13 @@
                 <span id="output-title">Output</span>
                 <span id="output-status"></span>
                 <div class="output-flex-spacer"></div>
-                <button id="btn-output-close" class="btn-sm" aria-label="Close output">&#10005;</button>
+                <button id="btn-output-close" class="btn-sm" aria-label="Close output">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-close"/></svg>
+                </button>
             </div>
             <div id="output-content" aria-live="polite"></div>
         </div>
+
     </main>
 
     <!-- Status bar -->
@@ -167,12 +268,15 @@
         <div id="statusbar-spacer"></div>
         <span class="statusbar-item text-muted" id="status-mode">-</span>
     </div>
-</div>
+
+</div><!-- #app -->
 
 <!-- New file modal -->
 <div id="new-file-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="new-file-modal-title">
     <div class="modal">
-        <div class="modal-title" id="new-file-modal-title">New Script</div>
+        <div class="modal-header">
+            <div class="modal-title" id="new-file-modal-title">New Script</div>
+        </div>
         <div class="modal-body">
             <label for="new-file-name-input">File name</label>
             <input type="text" id="new-file-name-input" placeholder="e.g. myscript.sh">
@@ -187,7 +291,9 @@
 <!-- Template picker modal -->
 <div id="template-picker" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="template-picker-title">
     <div class="modal">
-        <div class="modal-title" id="template-picker-title">Insert Template</div>
+        <div class="modal-header">
+            <div class="modal-title" id="template-picker-title">Insert Template</div>
+        </div>
         <div id="template-grid" class="template-grid"></div>
         <div class="modal-actions">
             <button id="btn-template-cancel" class="btn-secondary">Cancel</button>
@@ -199,7 +305,9 @@
 <!-- Confirmation dialog -->
 <div id="confirm-dialog" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title">
     <div class="modal">
-        <div class="modal-title" id="confirm-dialog-title">Confirm</div>
+        <div class="modal-header">
+            <div class="modal-title" id="confirm-dialog-title">Confirm</div>
+        </div>
         <div class="modal-body" id="confirm-dialog-body"></div>
         <div class="modal-actions">
             <button id="btn-confirm-cancel" class="btn-secondary">Cancel</button>
@@ -211,7 +319,9 @@
 <!-- Backups modal -->
 <div id="backups-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="backups-modal-title">
     <div class="modal">
-        <div class="modal-title" id="backups-modal-title">Backups</div>
+        <div class="modal-header">
+            <div class="modal-title" id="backups-modal-title">Backups</div>
+        </div>
         <div class="modal-body" id="backups-list"></div>
         <div class="modal-actions">
             <button id="btn-backups-close" class="btn-secondary">Close</button>
@@ -222,11 +332,30 @@
 <!-- Export modal -->
 <div id="export-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
     <div class="modal">
-        <div class="modal-title" id="export-modal-title">Export Script</div>
+        <div class="modal-header">
+            <div class="modal-title" id="export-modal-title">Export Script</div>
+        </div>
         <div class="modal-body">
-            <label><input type="radio" name="export-dest" value="bin" checked> Install to ~/bin</label><br>
-            <label><input type="radio" name="export-dest" value="sdcard"> Copy to /sdcard</label><br>
-            <label><input type="checkbox" id="export-force"> Overwrite if exists</label>
+            <div class="export-dest-group">
+                <label class="export-dest-option">
+                    <input type="radio" name="export-dest" value="bin" checked>
+                    <span class="export-dest-label">
+                        <span class="export-dest-name">Install to ~/bin</span>
+                        <span class="export-dest-desc">Makes the script available as a command</span>
+                    </span>
+                </label>
+                <label class="export-dest-option">
+                    <input type="radio" name="export-dest" value="sdcard">
+                    <span class="export-dest-label">
+                        <span class="export-dest-name">Copy to /sdcard</span>
+                        <span class="export-dest-desc">Saves to your SD card downloads folder</span>
+                    </span>
+                </label>
+            </div>
+            <label class="export-overwrite-label">
+                <input type="checkbox" id="export-force">
+                <span>Overwrite if exists</span>
+            </label>
         </div>
         <div class="modal-actions">
             <button id="btn-export-cancel" class="btn-secondary">Cancel</button>
