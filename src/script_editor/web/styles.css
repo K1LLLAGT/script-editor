@@ -1244,7 +1244,26 @@ html.light .hl-decorator{ color: #d97706; }
         --text-editor:  13px;
     }
 
-    .btn-toolbar span { display: none; }
+    #editor-toolbar {
+        height: auto;
+        min-height: var(--toolbar-h);
+        flex-wrap: wrap;
+        padding: 4px 8px;
+        row-gap: 4px;
+    }
+
+    #current-file-name { display: none; }
+    .toolbar-sep       { display: none; }
+    #toolbar-spacer    { display: none; }
+    #font-size-control { display: none; }
+    #btn-save-local    { display: none; }
+
+    .btn-toolbar {
+        min-height: 36px;
+        min-width: 52px;
+        font-size: 11px;
+        padding: 0 9px;
+    }
 }
 
 /* ============================================================
@@ -1289,7 +1308,12 @@ html.light .hl-decorator{ color: #d97706; }
         to   { opacity: 1; }
     }
 
-    .btn-toolbar span { display: none; }
+    .btn-toolbar {
+        min-height: 40px;
+        min-width: 56px;
+    }
+
+    .btn-group { flex-shrink: 1; }
 }
 
 /* ============================================================

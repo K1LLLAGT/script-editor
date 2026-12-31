@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Nothing yet.
 
+## [0.1.6] - 2026-12-31
+
+### Changed
+- Added visible text labels to all previously icon-only toolbar buttons (Args, Find, Exec, Backups, Export, Delete, Download).
+- Mobile toolbar wraps into two rows instead of horizontal scroll; tap targets enlarged to 40 px; font-size control hidden on small screens to reclaim space.
+
 ## [0.1.5] - 2026-12-31
 
 ### Added
