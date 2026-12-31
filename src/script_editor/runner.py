@@ -33,7 +33,7 @@ def _detect_interpreter(path):
     return ["bash"]
 
 
-def run_cli(script_path, confirmed=False, yes=False):
+def run_cli(script_path, confirmed=False, yes=False, run_args=None):
     """Run script in CLI mode: pass-through stdin/stdout/stderr, return exit code."""
     if not confirmed and not yes:
         answer = input(f"Run {script_path}? [y/N] ").strip().lower()
@@ -41,7 +41,7 @@ def run_cli(script_path, confirmed=False, yes=False):
             print("Cancelled.")
             return 1
     interp = _detect_interpreter(script_path)
-    cmd = interp + [str(script_path)]
+    cmd = interp + [str(script_path)] + list(run_args or [])
     result = subprocess.run(cmd)
     return result.returncode
 
@@ -64,10 +64,10 @@ def _drain_pipe(pipe, buf, limit, capped_flag):
             capped_flag[0] = True  # data discarded
 
 
-def run_web(script_path, timeout=30):
+def run_web(script_path, timeout=30, args=None):
     """Run script for web UI: capture output, enforce timeout, kill on timeout."""
     interp = _detect_interpreter(script_path)
-    cmd = interp + [str(script_path)]
+    cmd = interp + [str(script_path)] + list(args or [])
     truncated = False
 
     try:

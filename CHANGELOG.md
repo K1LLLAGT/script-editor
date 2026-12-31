@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Nothing yet.
 
+## [0.1.5] - 2026-12-31
+
+### Added
+- Syntax highlighting for Bash, Python, and JavaScript (overlay tokenizer, `highlighter.js`).
+- Command palette (Ctrl+K) for quick file open and editor actions (`command-palette.js`).
+- File tabs: open multiple scripts simultaneously with per-tab state (content, cursor, scroll).
+- Run-with-arguments bar: toggle below editor, shell-parsed args forwarded to script subprocess.
+- Find in files: sidebar search panel using new `GET /api/search?q=TERM` endpoint (caps 50 matches/file, 200 total).
+- `--run-args` flag on `script-editor run` CLI subcommand.
+
 ## [0.1.3] - 2026-12-31
 
 ### Changed

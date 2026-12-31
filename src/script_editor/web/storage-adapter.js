@@ -154,14 +154,22 @@ class TermuxAdapter {
         return data;
     }
 
-    async run(name, timeout) {
+    async run(name, timeout = 30, args = null) {
+        const body = { name, confirm: true, timeout: timeout || 30 };
+        if (args && args.length) body.args = args;
         const resp = await this._fetch("./api/run", {
             method: "POST",
-            body: JSON.stringify({ name, confirm: true, timeout: timeout || 30 }),
+            body: JSON.stringify(body),
         });
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.error || "run failed");
         return data;
+    }
+
+    async searchFiles(q) {
+        const resp = await this._fetch(`./api/search?q=${encodeURIComponent(q)}`);
+        if (!resp.ok) throw new Error(`Search failed: ${resp.status}`);
+        return resp.json();
     }
 
     async listTemplates() {

@@ -4,6 +4,9 @@ import pathlib
 import re
 import unittest
 
+_WEB_DIR_PATH = pathlib.Path(__file__).resolve().parent.parent / "src" / "script_editor" / "web"
+INDEX_HTML = (_WEB_DIR_PATH / "index.html").read_text() if (_WEB_DIR_PATH / "index.html").exists() else ""
+
 
 WEB_DIR = pathlib.Path(__file__).resolve().parent.parent / "src" / "script_editor" / "web"
 
@@ -219,3 +222,54 @@ class TestFileActionsUI(unittest.TestCase):
             body = match.group(1)
             self.assertNotIn("Export not available in browser", body,
                 "TermuxAdapter.exportFile must not throw 'Export not available'")
+
+
+class TestTabBar(unittest.TestCase):
+    def test_tab_bar_exists(self):
+        """index.html must have a #tab-bar element."""
+        self.assertIn('id="tab-bar"', INDEX_HTML)
+
+
+class TestCommandPalette(unittest.TestCase):
+    def test_cmd_palette_exists(self):
+        """index.html must have a #cmd-palette element."""
+        self.assertIn('id="cmd-palette"', INDEX_HTML)
+
+    def test_cmd_input_exists(self):
+        self.assertIn('id="cmd-input"', INDEX_HTML)
+
+    def test_command_palette_js_exists(self):
+        """command-palette.js must exist."""
+        p = pathlib.Path(__file__).parent.parent / "src/script_editor/web/command-palette.js"
+        self.assertTrue(p.exists())
+
+
+class TestHighlighter(unittest.TestCase):
+    def test_highlighter_js_exists(self):
+        p = pathlib.Path(__file__).parent.parent / "src/script_editor/web/highlighter.js"
+        self.assertTrue(p.exists())
+
+    def test_editor_highlight_div_exists(self):
+        self.assertIn('id="editor-highlight"', INDEX_HTML)
+
+    def test_editor_wrapper_exists(self):
+        self.assertIn('id="editor-wrapper"', INDEX_HTML)
+
+
+class TestRunArgsBar(unittest.TestCase):
+    def test_run_args_bar_exists(self):
+        self.assertIn('id="run-args-bar"', INDEX_HTML)
+
+    def test_run_args_input_exists(self):
+        self.assertIn('id="run-args-input"', INDEX_HTML)
+
+
+class TestFindInFiles(unittest.TestCase):
+    def test_file_search_panel_exists(self):
+        self.assertIn('id="file-search-panel"', INDEX_HTML)
+
+    def test_file_search_input_exists(self):
+        self.assertIn('id="file-search-input"', INDEX_HTML)
+
+    def test_search_files_button_exists(self):
+        self.assertIn('id="btn-search-files"', INDEX_HTML)

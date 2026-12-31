@@ -73,6 +73,14 @@
 <symbol id="ic-down" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
   <path d="M4 6l4 4 4-4"/>
 </symbol>
+<symbol id="ic-args" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2 4h3M7 4h7M5 8h6M13 8h1M4 12h8"/>
+</symbol>
+<symbol id="ic-files-search" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="6" cy="6" r="3.5"/>
+  <path d="M9 9l4 4"/>
+  <path d="M2 12h4M2 14.5h7"/>
+</symbol>
 </defs>
 </svg>
 
@@ -133,11 +141,23 @@
     <aside id="sidebar" aria-label="File list">
         <div id="sidebar-header">
             <span id="sidebar-title">Explorer</span>
-            <button id="btn-refresh-list" class="btn-sm" title="Refresh file list" aria-label="Refresh">
-                <svg class="icon" aria-hidden="true"><use href="#ic-refresh"/></svg>
-            </button>
+            <div class="sidebar-header-actions">
+                <button id="btn-search-files" class="btn-sm" title="Search in files" aria-label="Search in files">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-files-search"/></svg>
+                </button>
+                <button id="btn-refresh-list" class="btn-sm" title="Refresh file list" aria-label="Refresh">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-refresh"/></svg>
+                </button>
+            </div>
         </div>
         <div id="file-list" role="listbox" aria-label="Script files"></div>
+        <div id="file-search-panel" class="hidden">
+            <div id="file-search-input-row">
+                <label class="sr-only" for="file-search-input">Search in files</label>
+                <input type="text" id="file-search-input" placeholder="Search in scripts..." autocomplete="off" spellcheck="false">
+            </div>
+            <div id="file-search-results"></div>
+        </div>
         <div id="sidebar-footer">
             <button id="btn-new-file" class="btn-full">
                 <svg class="icon" aria-hidden="true"><use href="#ic-plus"/></svg>
@@ -153,6 +173,9 @@
     <!-- Main editor area -->
     <main id="main" role="main">
 
+        <!-- Tab bar -->
+        <div id="tab-bar" role="tablist" aria-label="Open files"></div>
+
         <!-- Toolbar -->
         <div id="editor-toolbar" role="toolbar" aria-label="Editor actions">
             <span id="current-file-name" aria-label="Current file">No file open</span>
@@ -165,6 +188,9 @@
                 <button id="btn-run" class="btn-toolbar success" title="Run script" aria-label="Run">
                     <svg class="icon" aria-hidden="true"><use href="#ic-play"/></svg>
                     <span>Run</span>
+                </button>
+                <button id="btn-run-args-toggle" class="btn-toolbar" title="Run with arguments" aria-label="Run with arguments">
+                    <svg class="icon" aria-hidden="true"><use href="#ic-args"/></svg>
                 </button>
                 <button id="btn-validate" class="btn-toolbar" title="Validate syntax" aria-label="Validate">
                     <svg class="icon" aria-hidden="true"><use href="#ic-check"/></svg>
@@ -205,18 +231,23 @@
             </div>
         </div>
 
+        <!-- Run with arguments bar -->
+        <div id="run-args-bar" class="hidden" role="region" aria-label="Script arguments">
+            <label class="sr-only" for="run-args-input">Script arguments</label>
+            <input type="text" id="run-args-input" placeholder='Arguments, e.g. --verbose input.txt' autocomplete="off" spellcheck="false">
+            <button id="btn-run-with-args" class="btn-primary">Run</button>
+            <button id="btn-run-args-close" class="btn-sm" aria-label="Close arguments bar">
+                <svg class="icon" aria-hidden="true"><use href="#ic-close"/></svg>
+            </button>
+        </div>
+
         <!-- Editor -->
         <div id="editor-container">
             <div id="line-numbers" aria-hidden="true">1</div>
-            <textarea
-                id="editor"
-                spellcheck="false"
-                autocorrect="off"
-                autocapitalize="off"
-                autocomplete="off"
-                aria-label="Script editor"
-                aria-multiline="true"
-                placeholder="Open or create a script to begin editing&#8230;"></textarea>
+            <div id="editor-wrapper">
+                <div id="editor-highlight" aria-hidden="true"></div>
+                <textarea id="editor" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-label="Script editor" aria-multiline="true" placeholder="Open or create a script to begin editing&#8230;"></textarea>
+            </div>
         </div>
 
         <!-- Find/Replace bar -->
@@ -361,6 +392,17 @@
             <button id="btn-export-cancel" class="btn-secondary">Cancel</button>
             <button id="btn-export-confirm" class="btn-primary">Export</button>
         </div>
+    </div>
+</div>
+
+<!-- Command palette -->
+<div id="cmd-palette" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="cmd-palette-box">
+        <div class="cmd-palette-search-row">
+            <svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg>
+            <input type="text" id="cmd-input" placeholder="Search commands and files..." autocomplete="off" spellcheck="false">
+        </div>
+        <div id="cmd-results" class="cmd-results" role="listbox" aria-label="Results"></div>
     </div>
 </div>
 

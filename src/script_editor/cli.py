@@ -256,7 +256,7 @@ def _run(args):
         print(f"Error: {name} not found", file=sys.stderr)
         return 1
     from script_editor.runner import run_cli
-    return run_cli(str(path), yes=getattr(args, "yes", False))
+    return run_cli(str(path), yes=getattr(args, "yes", False), run_args=getattr(args, "run_args", None))
 
 
 def _export(args):
@@ -401,6 +401,10 @@ def build_parser():
     run_p = sub.add_parser("run", help="Run a script")
     run_p.add_argument("name")
     run_p.add_argument("--yes", "-y", action="store_true", help="Skip confirmation")
+    run_p.add_argument(
+        "--run-args", nargs="*", default=None, dest="run_args", metavar="ARG",
+        help="Arguments to pass to the script",
+    )
 
     # export
     exp_p = sub.add_parser("export", help="Export a script")

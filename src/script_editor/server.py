@@ -270,7 +270,7 @@ class ScriptEditorHandler(http.server.BaseHTTPRequestHandler):
             if not self._srv._check_token(self):
                 self._send_error_json(401, "Unauthorized")
                 return
-            self._handle_api_get(path)
+            self._handle_api_get(path, parsed)
             return
 
         # Static files
@@ -294,7 +294,7 @@ class ScriptEditorHandler(http.server.BaseHTTPRequestHandler):
         else:
             self._send_error_json(404, "Not found")
 
-    def _handle_api_get(self, path):
+    def _handle_api_get(self, path, parsed=None):
         if path == "/api/session":
             self._send_json(200, {"pid": os.getpid(), "version": self._srv.version})
         elif path == "/api/list":
@@ -328,6 +328,42 @@ class ScriptEditorHandler(http.server.BaseHTTPRequestHandler):
             name = urllib.parse.unquote(path[len("/api/backups/"):])
             backups = storage.list_backups(self._srv.backups_dir, name)
             self._send_json(200, {"name": name, "backups": backups})
+        elif path == "/api/search":
+            import re as _re
+            q = ""
+            if parsed:
+                q = urllib.parse.parse_qs(parsed.query).get("q", [""])[0]
+            if not q:
+                self._send_error_json(400, "q parameter required")
+                return
+            try:
+                pattern = _re.compile(_re.escape(q), _re.IGNORECASE)
+            except _re.error:
+                self._send_error_json(400, "Invalid search pattern")
+                return
+            results = []
+            total_matches = 0
+            sd = self._srv.scripts_dir
+            if sd.exists():
+                for p in sorted(sd.iterdir()):
+                    if not p.is_file():
+                        continue
+                    try:
+                        content = p.read_text(encoding="utf-8", errors="replace")
+                        matches = []
+                        for i, line in enumerate(content.splitlines(), 1):
+                            if pattern.search(line):
+                                matches.append({"line": i, "text": line[:200]})
+                                if len(matches) >= 50:
+                                    break
+                        if matches:
+                            results.append({"name": p.name, "matches": matches})
+                            total_matches += len(matches)
+                            if total_matches >= 200:
+                                break
+                    except Exception:
+                        continue
+            self._send_json(200, {"query": q, "results": results})
         else:
             self._send_error_json(404, "API endpoint not found")
 
@@ -399,7 +435,13 @@ class ScriptEditorHandler(http.server.BaseHTTPRequestHandler):
                 name = data["name"]
                 p = storage._resolve_safe(self._srv.scripts_dir, name)
                 timeout = int(data.get("timeout", 30))
-                result = runner.run_web(p, timeout=timeout)
+                args = data.get("args")
+                if args is not None:
+                    if not isinstance(args, list):
+                        self._send_error_json(400, "args must be a list")
+                        return
+                    args = [str(a) for a in args]
+                result = runner.run_web(p, timeout=timeout, args=args)
                 self._send_json(200, result)
             except (KeyError, json.JSONDecodeError) as e:
                 self._send_error_json(400, str(e))

@@ -340,3 +340,119 @@ class TestScriptLifecycle(unittest.TestCase):
             self.assertTrue(data["ok"])
             # Give it a moment to stop
             time.sleep(0.3)
+
+
+class TestAPISearch(unittest.TestCase):
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        td = pathlib.Path(self.td.name)
+        scripts_dir = td / "scripts"
+        scripts_dir.mkdir()
+        backups_dir = td / "backups"
+        backups_dir.mkdir()
+        # Create a test script with known content
+        (scripts_dir / "search_target.sh").write_text("#!/bin/bash\necho FINDME\n")
+        from script_editor.server import ScriptEditorServer
+        self.srv = ScriptEditorServer(
+            port=0, no_wakelock=True,
+            scripts_dir=str(scripts_dir),
+            backups_dir=str(backups_dir),
+        )
+        self.srv.start()
+        self.token = self.srv.session_token
+        self.base = f"http://127.0.0.1:{self.srv.port}"
+
+    def tearDown(self):
+        self.srv.stop()
+        self.td.cleanup()
+
+    def _get(self, path):
+        req = urllib.request.Request(
+            self.base + path,
+            headers={"X-Script-Editor-Token": self.token},
+        )
+        with urllib.request.urlopen(req) as r:
+            return json.loads(r.read())
+
+    def test_search_finds_match(self):
+        data = self._get("/api/search?q=FINDME")
+        self.assertEqual(len(data["results"]), 1)
+        self.assertEqual(data["results"][0]["name"], "search_target.sh")
+        self.assertEqual(data["results"][0]["matches"][0]["line"], 2)
+
+    def test_search_no_match(self):
+        data = self._get("/api/search?q=NOTHERE")
+        self.assertEqual(data["results"], [])
+
+    def test_search_missing_q(self):
+        req = urllib.request.Request(
+            self.base + "/api/search",
+            headers={"X-Script-Editor-Token": self.token},
+        )
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            urllib.request.urlopen(req)
+        self.assertEqual(cm.exception.code, 400)
+
+
+class TestAPIRunWithArgs(unittest.TestCase):
+    def setUp(self):
+        import shutil
+        if not shutil.which("sh"):
+            self.skipTest("sh not found")
+        self.td = tempfile.TemporaryDirectory()
+        td = pathlib.Path(self.td.name)
+        scripts_dir = td / "scripts"
+        scripts_dir.mkdir()
+        backups_dir = td / "backups"
+        backups_dir.mkdir()
+        script = scripts_dir / "args_test.sh"
+        script.write_text("#!/bin/sh\necho \"GOT:$1\"\n")
+        script.chmod(0o755)
+        from script_editor.server import ScriptEditorServer
+        self.srv = ScriptEditorServer(
+            port=0, no_wakelock=True,
+            scripts_dir=str(scripts_dir),
+            backups_dir=str(backups_dir),
+        )
+        self.srv.start()
+        self.token = self.srv.session_token
+        self.base = f"http://127.0.0.1:{self.srv.port}"
+
+    def tearDown(self):
+        self.srv.stop()
+        self.td.cleanup()
+
+    def _post(self, path, body):
+        data = json.dumps(body).encode()
+        req = urllib.request.Request(
+            self.base + path, data=data,
+            headers={
+                "X-Script-Editor-Token": self.token,
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req) as r:
+            return json.loads(r.read())
+
+    def test_run_with_args(self):
+        result = self._post("/api/run", {
+            "name": "args_test.sh",
+            "confirm": True,
+            "args": ["testvalue"],
+        })
+        self.assertIn("GOT:testvalue", result["stdout"])
+
+    def test_run_args_must_be_list(self):
+        data = json.dumps({"name": "args_test.sh", "confirm": True, "args": "notalist"}).encode()
+        req = urllib.request.Request(
+            self.base + "/api/run", data=data,
+            headers={
+                "X-Script-Editor-Token": self.token,
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            urllib.request.urlopen(req)
+        self.assertEqual(cm.exception.code, 400)

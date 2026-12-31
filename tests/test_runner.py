@@ -92,6 +92,35 @@ class TestRunWeb(unittest.TestCase):
             self.assertIn("error msg", result["stderr"])
 
 
+class TestRunWebWithArgs(unittest.TestCase):
+    def test_args_passed_to_script(self):
+        """run_web forwards args to the script."""
+        with tempfile.TemporaryDirectory() as td:
+            p = pathlib.Path(td) / "echo_arg.sh"
+            p.write_text("#!/bin/sh\necho \"ARG:$1\"\n")
+            p.chmod(0o755)
+            import shutil
+            sh = shutil.which("sh") or shutil.which("bash")
+            if not sh:
+                self.skipTest("sh not found")
+            from script_editor import runner
+            result = runner.run_web(p, timeout=5, args=["hello"])
+            self.assertIn("ARG:hello", result["stdout"])
+
+    def test_no_args_still_works(self):
+        """run_web with args=None behaves as before."""
+        with tempfile.TemporaryDirectory() as td:
+            p = pathlib.Path(td) / "plain.sh"
+            p.write_text("#!/bin/sh\necho ok\n")
+            p.chmod(0o755)
+            import shutil
+            if not shutil.which("sh"):
+                self.skipTest("sh not found")
+            from script_editor import runner
+            result = runner.run_web(p, timeout=5)
+            self.assertTrue(result["ok"])
+
+
 class TestRunWebBoundedMemory(unittest.TestCase):
     def test_large_output_bounded(self):
         """Output much larger than MAX_OUTPUT must still return bounded result."""
