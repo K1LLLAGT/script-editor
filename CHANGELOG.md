@@ -10,6 +10,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Nothing yet.
 
+## [0.1.1] - 2026-12-31
+
+### Fixed
+- Mobile layout: added hamburger menu button and slide-over sidebar at ≤480 px viewports.
+- `export_bin` now auto-detects interpreter from shebang/extension for `.sh`, `.py`, and `.js` scripts; raises `FileNotFoundError` if interpreter is not installed.
+- Path traversal in `make_backup`, `restore_backup`, CLI `new`, and `POST /api/new` (now returns 403).
+- `run_web` switched to thread-based incremental reading; output is capped in-flight without buffering the full stream.
+- localStorage crash drafts: editor changes are auto-saved and offered for restore on next open.
+- Backup name collision between `a.sh` and `a.b.sh` fixed by using `name~timestamp` format.
+- Server-stopped screen shown when page loads on a loopback address with no server running.
+- Service worker version (`sw.js`) now injected by the server and by `build.sh` instead of defaulting to `"0.1.0"`.
+- Web UI: backups panel, export panel (sdcard/bin with overwrite confirmation), and executable toggle.
+- Inline `style=` attributes removed from `index.html`; rules moved to `styles.css` to satisfy CSP `style-src 'self'`.
+- `_check_host` now correctly accepts `[::1]:port` IPv6 loopback Host headers.
+- GitHub Actions workflows updated to `checkout@v7`, `setup-python@v7`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`.
+- `CODE_OF_CONDUCT.md` enforcement contact updated to a working email address.
+
 ## [0.1.0] - 2026-12-31
 
 ### Added

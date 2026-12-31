@@ -121,3 +121,101 @@ class TestWebFilesNoRootRelative(unittest.TestCase):
             content = (WEB_DIR / fname).read_text()
             matches = re.findall(r'(?:href|src|url)\s*=\s*["\x27](/[^/"\x27])', content)
             self.assertEqual(matches, [], f"{fname}: root-relative path found")
+
+
+class TestNoInlineStyles(unittest.TestCase):
+    def test_no_inline_style_attributes(self):
+        html = (WEB_DIR / "index.html").read_text()
+        matches = re.findall(r'\bstyle\s*=\s*["\x27]', html)
+        self.assertEqual(matches, [], f"Inline style= attributes found: {matches}")
+
+
+class TestSWJSPlaceholder(unittest.TestCase):
+    def test_swjs_has_app_version_placeholder(self):
+        content = (WEB_DIR / "sw.js").read_text()
+        self.assertIn("__APP_VERSION__", content,
+            "sw.js must contain __APP_VERSION__ placeholder for server injection")
+
+    def test_swjs_no_self_version(self):
+        content = (WEB_DIR / "sw.js").read_text()
+        self.assertNotIn("self.__VERSION__", content,
+            "sw.js must not use self.__VERSION__ (never set)")
+
+
+class TestDetectModeStopped(unittest.TestCase):
+    def test_has_stopped_state(self):
+        content = (WEB_DIR / "storage-adapter.js").read_text()
+        self.assertIn('"stopped"', content,
+            "detectMode must be able to return 'stopped'")
+
+    def test_has_loopback_check(self):
+        content = (WEB_DIR / "storage-adapter.js").read_text()
+        self.assertTrue(
+            "127.0.0.1" in content or "localhost" in content,
+            "Must check for loopback hostname in detectMode"
+        )
+
+    def test_create_adapter_handles_stopped(self):
+        content = (WEB_DIR / "storage-adapter.js").read_text()
+        self.assertIn("stopped", content)
+
+
+class TestMobileMenu(unittest.TestCase):
+    def test_mobile_menu_button_exists(self):
+        html = (WEB_DIR / "index.html").read_text()
+        self.assertIn('id="btn-menu"', html,
+            "Mobile hamburger menu button must be present in index.html")
+
+    def test_mobile_menu_css_exists(self):
+        css = (WEB_DIR / "styles.css").read_text()
+        self.assertIn("mobile-menu-btn", css,
+            "styles.css must have .mobile-menu-btn rule")
+
+    def test_480px_breakpoint_exists(self):
+        css = (WEB_DIR / "styles.css").read_text()
+        self.assertIn("480px", css,
+            "Must have a 480px media query breakpoint")
+
+
+class TestCrashDraft(unittest.TestCase):
+    def test_crash_draft_functions_exist(self):
+        content = (WEB_DIR / "storage-adapter.js").read_text()
+        self.assertIn("saveCrashDraft", content,
+            "saveCrashDraft function must be exported from storage-adapter.js")
+        self.assertIn("getCrashDraft", content,
+            "getCrashDraft function must be exported from storage-adapter.js")
+        self.assertIn("clearCrashDraft", content,
+            "clearCrashDraft function must be exported from storage-adapter.js")
+
+    def test_crash_draft_prefix(self):
+        content = (WEB_DIR / "storage-adapter.js").read_text()
+        self.assertIn("se_crash_", content,
+            "Must use se_crash_ prefix for crash draft keys")
+
+
+class TestFileActionsUI(unittest.TestCase):
+    def test_backups_button_exists(self):
+        html = (WEB_DIR / "index.html").read_text()
+        self.assertIn('id="btn-backups"', html,
+            "Backups button must exist in index.html")
+
+    def test_export_button_exists(self):
+        html = (WEB_DIR / "index.html").read_text()
+        self.assertIn('id="btn-export"', html,
+            "Export button must exist in index.html")
+
+    def test_exec_toggle_exists(self):
+        html = (WEB_DIR / "index.html").read_text()
+        self.assertIn('id="btn-exec-toggle"', html,
+            "Executable toggle button must exist in index.html")
+
+    def test_termux_export_calls_api(self):
+        content = (WEB_DIR / "storage-adapter.js").read_text()
+        self.assertIn("api/export", content,
+            "TermuxAdapter.exportFile must call ./api/export")
+        # Must NOT throw immediately
+        match = re.search(r'async exportFile\([^)]*\)\s*\{([^}]*(?:\{[^}]*\}[^}]*)*)\}', content, re.DOTALL)
+        if match:
+            body = match.group(1)
+            self.assertNotIn("Export not available in browser", body,
+                "TermuxAdapter.exportFile must not throw 'Export not available'")

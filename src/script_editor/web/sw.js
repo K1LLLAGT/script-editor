@@ -1,7 +1,7 @@
 // Service worker: offline-first app shell
 "use strict";
 
-const VERSION = self.__VERSION__ || "0.1.0";
+const VERSION = "__APP_VERSION__";
 const CACHE_NAME = `script-editor-v${VERSION}`;
 const SHELL_FILES = [
     "./",

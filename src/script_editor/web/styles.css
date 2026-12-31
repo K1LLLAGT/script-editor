@@ -991,6 +991,28 @@ input:focus, textarea:focus, select:focus {
 }
 
 /* ============================================================
+   Backups modal
+   ============================================================ */
+.backup-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 0;
+}
+
+.backup-label {
+    font-size: var(--font-size-sm);
+}
+
+/* ============================================================
+   Inline style replacements (Item 10)
+   ============================================================ */
+#token-error { font-size: 12px; }
+.output-flex-spacer { flex: 1; }
+#new-file-modal label[for="new-file-name-input"] { display: block; margin-bottom: 6px; font-size: 13px; }
+#new-file-name-input { width: 100%; }
+
+/* ============================================================
    Notifications / Toasts
    ============================================================ */
 #toast-container {
@@ -1044,6 +1066,11 @@ input:focus, textarea:focus, select:focus {
 }
 
 /* ============================================================
+   Mobile menu button (hidden on desktop)
+   ============================================================ */
+.mobile-menu-btn { display: none; }
+
+/* ============================================================
    Responsive
    ============================================================ */
 @media (max-width: 600px) {
@@ -1062,13 +1089,34 @@ input:focus, textarea:focus, select:focus {
 }
 
 @media (max-width: 480px) {
+    .mobile-menu-btn { display: inline-flex; }
+
     #app {
         grid-template-columns: 0 1fr;
     }
 
     #sidebar {
-        display: none;
+        position: fixed;
+        left: -100%;
+        top: 0;
+        height: 100%;
+        width: 80%;
+        max-width: 300px;
+        z-index: 100;
+        transition: left 0.2s ease;
     }
+
+    #sidebar.open { left: 0; }
+
+    .sidebar-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        z-index: 99;
+    }
+
+    .sidebar-backdrop.visible { display: block; }
 }
 
 /* ============================================================

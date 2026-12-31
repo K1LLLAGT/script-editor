@@ -69,6 +69,8 @@ cp "$WEB_SRC"/*.svg "$WEB_DST/"
 cp "$WEB_SRC"/*.webmanifest "$WEB_DST/"
 cp "$DIST/templates.json" "$WEB_DST/"
 cp "$REPO_ROOT/VERSION" "$WEB_DST/"
+# Inject version into sw.js (replace __APP_VERSION__ placeholder)
+sed -i "s/__APP_VERSION__/$VERSION/g" "$WEB_DST/sw.js"
 touch "$WEB_DST/.nojekyll"
 
 echo "  dist/web/ contains:"

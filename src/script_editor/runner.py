@@ -4,6 +4,7 @@ import pathlib
 import signal
 import subprocess
 import sys
+import threading
 
 
 MAX_OUTPUT = 100 * 1024  # 100 KB
@@ -45,6 +46,24 @@ def run_cli(script_path, confirmed=False, yes=False):
     return result.returncode
 
 
+def _drain_pipe(pipe, buf, limit, capped_flag):
+    """Read from pipe into buf, capping appends at limit bytes but draining until EOF.
+
+    capped_flag is a list used as a mutable boolean: capped_flag[0] is set to True
+    if any data was discarded because the buffer hit the limit.
+    """
+    chunk_size = 8192
+    while True:
+        chunk = pipe.read(chunk_size)
+        if not chunk:
+            break
+        remaining = limit - len(buf)
+        if remaining > 0:
+            buf.extend(chunk[:remaining])
+        if len(chunk) > remaining:
+            capped_flag[0] = True  # data discarded
+
+
 def run_web(script_path, timeout=30):
     """Run script for web UI: capture output, enforce timeout, kill on timeout."""
     interp = _detect_interpreter(script_path)
@@ -59,24 +78,44 @@ def run_web(script_path, timeout=30):
             stderr=subprocess.PIPE,
             start_new_session=True,
         )
+
+        stdout_buf = bytearray()
+        stderr_buf = bytearray()
+        half = MAX_OUTPUT // 2
+        stdout_capped = [False]
+        stderr_capped = [False]
+
+        t_out = threading.Thread(
+            target=_drain_pipe, args=(proc.stdout, stdout_buf, half, stdout_capped), daemon=True
+        )
+        t_err = threading.Thread(
+            target=_drain_pipe, args=(proc.stderr, stderr_buf, half, stderr_capped), daemon=True
+        )
+        t_out.start()
+        t_err.start()
+
         try:
-            stdout, stderr = proc.communicate(timeout=timeout)
+            proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
-            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-            stdout, stderr = proc.communicate()
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except OSError:
+                proc.kill()
+            proc.wait()
             truncated = True
+
+        t_out.join(timeout=5)
+        t_err.join(timeout=5)
+
         returncode = proc.returncode
     except Exception as e:
         return {"ok": False, "returncode": -1, "stdout": "", "stderr": str(e), "truncated": False}
 
-    stdout_text = stdout.decode("utf-8", errors="replace")
-    stderr_text = stderr.decode("utf-8", errors="replace")
-
-    combined_len = len(stdout_text) + len(stderr_text)
-    if combined_len > MAX_OUTPUT:
-        stdout_text = stdout_text[:MAX_OUTPUT // 2]
-        stderr_text = stderr_text[:MAX_OUTPUT // 2]
+    if stdout_capped[0] or stderr_capped[0] or len(stdout_buf) + len(stderr_buf) > MAX_OUTPUT:
         truncated = True
+
+    stdout_text = stdout_buf.decode("utf-8", errors="replace")
+    stderr_text = stderr_buf.decode("utf-8", errors="replace")
 
     return {
         "ok": returncode == 0,

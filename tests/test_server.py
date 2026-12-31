@@ -209,6 +209,81 @@ class TestTemplatesJSON(unittest.TestCase):
         self.assertIsInstance(data["templates"], list)
 
 
+class TestAPINewTraversal(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.mkdtemp()
+        self.srv = _make_server(self.tmpdir)
+        self.base = f"http://127.0.0.1:{self.srv.port}"
+        self.token = self.srv.session_token
+
+    def tearDown(self):
+        self.srv.stop()
+        import shutil; shutil.rmtree(self.tmpdir, ignore_errors=True)
+
+    def test_new_traversal_returns_403(self):
+        code, data = _post(f"{self.base}/api/new", {"name": "../traversal.sh"}, token=self.token)
+        self.assertEqual(code, 403)
+
+
+class TestIPv6HostHeader(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.mkdtemp()
+        self.srv = _make_server(self.tmpdir)
+        self.base = f"http://127.0.0.1:{self.srv.port}"
+
+    def tearDown(self):
+        self.srv.stop()
+        import shutil; shutil.rmtree(self.tmpdir, ignore_errors=True)
+
+    def test_ipv6_loopback_host_accepted(self):
+        req = urllib.request.Request(f"{self.base}/api/health")
+        req.add_header("Host", f"[::1]:{self.srv.port}")
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                code = r.getcode()
+        except urllib.error.HTTPError as e:
+            code = e.code
+        self.assertNotEqual(code, 403, "IPv6 loopback host must not be rejected")
+
+
+class TestSWJSVersionInjection(unittest.TestCase):
+    def setUp(self):
+        self.tmpdir = tempfile.mkdtemp()
+        self.srv = _make_server(self.tmpdir)
+        self.base = f"http://127.0.0.1:{self.srv.port}"
+
+    def tearDown(self):
+        self.srv.stop()
+        import shutil; shutil.rmtree(self.tmpdir, ignore_errors=True)
+
+    def test_swjs_placeholder_replaced(self):
+        """sw.js served by the server must not contain __APP_VERSION__ placeholder."""
+        import shutil
+        from script_editor.config import WEB_DIR
+        # Temporarily patch sw.js to contain placeholder (restoring after)
+        sw_path = WEB_DIR / "sw.js"
+        original = sw_path.read_bytes()
+        try:
+            # Inject placeholder if not already there
+            patched = original.replace(
+                b'self.__VERSION__ || "0.1.0"',
+                b'"__APP_VERSION__"'
+            )
+            if b"__APP_VERSION__" not in patched:
+                # Already has placeholder or different format; just inject it
+                patched = b'const VERSION = "__APP_VERSION__";\n' + original
+            sw_path.write_bytes(patched)
+            req = urllib.request.Request(f"{self.base}/sw.js")
+            with urllib.request.urlopen(req, timeout=5) as r:
+                body = r.read().decode()
+            self.assertNotIn("__APP_VERSION__", body,
+                "Server must replace __APP_VERSION__ placeholder in sw.js")
+            self.assertIn(self.srv.version, body,
+                "Server must inject actual version into sw.js")
+        finally:
+            sw_path.write_bytes(original)
+
+
 class TestScriptLifecycle(unittest.TestCase):
     def setUp(self):
         self.tmpdir = tempfile.mkdtemp()

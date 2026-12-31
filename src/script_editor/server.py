@@ -168,11 +168,15 @@ class ScriptEditorHandler(http.server.BaseHTTPRequestHandler):
             self.send_header(k, v)
 
     def _check_host(self):
-        host = self.headers.get("Host", "").split(":")[0].lower()
+        raw = self.headers.get("Host", "").lower()
+        if raw.startswith("["):
+            close = raw.find("]")
+            host = "[" + raw[1:close] + "]" if close != -1 else raw
+        else:
+            host = raw.split(":")[0]
         if host in _SAFE_HOSTS:
             return True
         if self._srv.lan:
-            # Accept bare IP addresses in LAN mode
             import re
             if re.match(r"^\d{1,3}(\.\d{1,3}){3}$", host):
                 return True
@@ -346,7 +350,7 @@ class ScriptEditorHandler(http.server.BaseHTTPRequestHandler):
                 data = json.loads(body)
                 name = data["name"]
                 content = data["content"]
-                make_exec = data.get("executable", False)
+                make_exec = data.get("executable")
                 storage.save_script(
                     self._srv.scripts_dir, self._srv.backups_dir,
                     name, content, make_exec=make_exec,
@@ -440,6 +444,8 @@ class ScriptEditorHandler(http.server.BaseHTTPRequestHandler):
                 self._send_json(200, {"ok": True, "name": name})
             except (KeyError, json.JSONDecodeError) as e:
                 self._send_error_json(400, str(e))
+            except PermissionError as e:
+                self._send_error_json(403, str(e))
         elif path == "/api/export":
             body = self._read_body()
             if body is None:
@@ -456,16 +462,16 @@ class ScriptEditorHandler(http.server.BaseHTTPRequestHandler):
                     )
                     self._send_json(200, {"ok": True, "path": str(dst)})
                 elif dest == "bin":
-                    import shutil
-                    interp = shutil.which("bash") or "/bin/bash"
                     dst = storage.export_bin(
                         self._srv.scripts_dir, name, PREFIX_BIN,
-                        force=force, interpreter_path=interp
+                        force=force,
                     )
                     self._send_json(200, {"ok": True, "path": str(dst)})
                 else:
                     self._send_error_json(400, "dest must be 'sdcard' or 'bin'")
             except (KeyError, json.JSONDecodeError) as e:
+                self._send_error_json(400, str(e))
+            except FileNotFoundError as e:
                 self._send_error_json(400, str(e))
             except FileExistsError as e:
                 self._send_error_json(409, str(e))
@@ -497,6 +503,8 @@ class ScriptEditorHandler(http.server.BaseHTTPRequestHandler):
         except Exception as e:
             self._send_error_json(500, str(e))
             return
+        if rel == "sw.js":
+            data = data.replace(b"__APP_VERSION__", self._srv.version.encode())
         self.send_response(200)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(data)))

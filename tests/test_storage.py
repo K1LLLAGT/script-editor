@@ -97,7 +97,7 @@ class TestBackup(unittest.TestCase):
             for i in range(5):
                 time.sleep(0.01)
                 make_backup(scripts, backups, "script.sh", max_backups=3)
-            all_backups = list(backups.glob("script.*.sh"))
+            all_backups = list(backups.glob("script.sh~*"))
             self.assertLessEqual(len(all_backups), 3)
 
     def test_backup_missing_file_returns_none(self):
@@ -162,7 +162,11 @@ class TestTraversalRejection(unittest.TestCase):
 
 class TestExportBin(unittest.TestCase):
     def test_shebang_rewrite(self):
+        import shutil
         from script_editor.storage import export_bin
+        bash = shutil.which("bash")
+        if not bash:
+            self.skipTest("bash not found")
         with tempfile.TemporaryDirectory() as td:
             scripts = pathlib.Path(td) / "scripts"
             bin_dir = pathlib.Path(td) / "bin"
@@ -170,9 +174,9 @@ class TestExportBin(unittest.TestCase):
             bin_dir.mkdir()
             (scripts / "myscript.sh").write_text("#!/usr/bin/env bash\necho hi\n")
             dst = export_bin(scripts, "myscript.sh", bin_dir,
-                             force=True, interpreter_path="/usr/bin/bash")
+                             force=True, interpreter_path=bash)
             first_line = dst.read_text().splitlines()[0]
-            self.assertEqual(first_line, "#!/usr/bin/bash")
+            self.assertEqual(first_line, f"#!{bash}")
             self.assertTrue(os.access(dst, os.X_OK))
 
     def test_overwrite_requires_force(self):
@@ -213,3 +217,125 @@ class TestExportSdcard(unittest.TestCase):
             (export_dir / "f.sh").write_text("old")
             with self.assertRaises(FileExistsError):
                 export_sdcard(scripts, "f.sh", export_dir, force=False)
+
+
+class TestExportBinInterpreter(unittest.TestCase):
+    """Bug 2: export_bin must pick the right interpreter per script type."""
+
+    def _write_script(self, scripts_dir, name, content):
+        p = pathlib.Path(scripts_dir) / name
+        p.write_text(content, encoding="utf-8")
+        return p
+
+    def test_python_script_gets_python3_interp(self):
+        import shutil
+        from script_editor.storage import export_bin
+        python3 = shutil.which("python3")
+        if not python3:
+            self.skipTest("python3 not found")
+        with tempfile.TemporaryDirectory() as td:
+            scripts = pathlib.Path(td) / "scripts"
+            bin_dir = pathlib.Path(td) / "bin"
+            scripts.mkdir(); bin_dir.mkdir()
+            self._write_script(scripts, "tool.py", "#!/usr/bin/env python3\nprint('hi')\n")
+            dst = export_bin(scripts, "tool.py", bin_dir, force=True)
+            first = dst.read_text().splitlines()[0]
+            self.assertEqual(first, f"#!{python3}")
+
+    def test_node_script_gets_node_interp(self):
+        import shutil
+        from script_editor.storage import export_bin
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node not found")
+        with tempfile.TemporaryDirectory() as td:
+            scripts = pathlib.Path(td) / "scripts"
+            bin_dir = pathlib.Path(td) / "bin"
+            scripts.mkdir(); bin_dir.mkdir()
+            self._write_script(scripts, "tool.js", "#!/usr/bin/env node\nconsole.log('hi');\n")
+            dst = export_bin(scripts, "tool.js", bin_dir, force=True)
+            first = dst.read_text().splitlines()[0]
+            self.assertEqual(first, f"#!{node}")
+
+    def test_missing_interpreter_raises(self):
+        from script_editor.storage import export_bin
+        with tempfile.TemporaryDirectory() as td:
+            scripts = pathlib.Path(td) / "scripts"
+            bin_dir = pathlib.Path(td) / "bin"
+            scripts.mkdir(); bin_dir.mkdir()
+            (scripts / "tool.sh").write_text("#!/usr/bin/env bash\necho hi\n")
+            with self.assertRaises(FileNotFoundError):
+                export_bin(scripts, "tool.sh", bin_dir, force=True,
+                           interpreter_path="/nonexistent/bash_xyz")
+
+
+class TestBackupCollision(unittest.TestCase):
+    """Bug 6: a.sh backups must not appear when listing a.b.sh backups."""
+
+    def test_no_cross_script_collision(self):
+        from script_editor.storage import make_backup, list_backups
+        import time
+        with tempfile.TemporaryDirectory() as td:
+            scripts = pathlib.Path(td) / "scripts"
+            backups = pathlib.Path(td) / "backups"
+            scripts.mkdir()
+            (scripts / "a.sh").write_text("v1")
+            (scripts / "a.b.sh").write_text("v2")
+            make_backup(scripts, backups, "a.sh")
+            time.sleep(0.01)
+            make_backup(scripts, backups, "a.b.sh")
+            a_backups = list_backups(backups, "a.sh")
+            ab_backups = list_backups(backups, "a.b.sh")
+            # No backup for a.sh should appear in a.b.sh's list and vice versa
+            for name in a_backups:
+                self.assertNotIn("a.b.sh", name, f"a.sh backup '{name}' leaked into a.b.sh list")
+            for name in ab_backups:
+                # a.b.sh backup should not appear in a.sh list
+                self.assertNotIn(name, a_backups, f"a.b.sh backup '{name}' leaked into a.sh list")
+            self.assertEqual(len(a_backups), 1)
+            self.assertEqual(len(ab_backups), 1)
+
+    def test_pruning_only_affects_own_backups(self):
+        from script_editor.storage import make_backup, list_backups
+        import time
+        with tempfile.TemporaryDirectory() as td:
+            scripts = pathlib.Path(td) / "scripts"
+            backups = pathlib.Path(td) / "backups"
+            scripts.mkdir()
+            (scripts / "a.sh").write_text("v")
+            (scripts / "a.b.sh").write_text("v")
+            # Make max+1 backups for a.b.sh
+            for _ in range(4):
+                time.sleep(0.01)
+                make_backup(scripts, backups, "a.b.sh", max_backups=3)
+            # a.sh backups
+            make_backup(scripts, backups, "a.sh")
+            a_backups = list_backups(backups, "a.sh")
+            ab_backups = list_backups(backups, "a.b.sh")
+            self.assertEqual(len(a_backups), 1, "a.sh backup was pruned by a.b.sh pruning")
+            self.assertLessEqual(len(ab_backups), 3)
+
+
+class TestMakeBackupTraversal(unittest.TestCase):
+    """Bug 3: make_backup must reject traversal in the name argument."""
+
+    def test_make_backup_rejects_traversal(self):
+        from script_editor.storage import make_backup
+        with tempfile.TemporaryDirectory() as td:
+            scripts = pathlib.Path(td) / "scripts"
+            backups = pathlib.Path(td) / "backups"
+            scripts.mkdir()
+            with self.assertRaises(PermissionError):
+                make_backup(scripts, backups, "../secret.sh")
+
+    def test_restore_backup_dest_safe(self):
+        """restore_backup destination (scripts_dir/name) must be path-safe."""
+        from script_editor.storage import make_backup, restore_backup
+        with tempfile.TemporaryDirectory() as td:
+            scripts = pathlib.Path(td) / "scripts"
+            backups = pathlib.Path(td) / "backups"
+            scripts.mkdir(); backups.mkdir()
+            (scripts / "real.sh").write_text("v1")
+            bid = make_backup(scripts, backups, "real.sh")
+            with self.assertRaises(PermissionError):
+                restore_backup(scripts, backups, "../escape.sh", bid)

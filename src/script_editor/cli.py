@@ -172,6 +172,11 @@ def _new(args):
     name = args.name
     template_id = getattr(args, "template", None)
     SCRIPTS_DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        storage._resolve_safe(SCRIPTS_DIR, name)
+    except PermissionError:
+        print(f"Error: invalid path '{name}'", file=sys.stderr)
+        return 1
     path = SCRIPTS_DIR / name
     if path.exists():
         print(f"Error: {name} already exists", file=sys.stderr)
@@ -271,9 +276,11 @@ def _export(args):
             return 1
     elif getattr(args, "bin", False):
         try:
-            interp = shutil.which("bash") or f"{PREFIX_BIN}/bash"
-            dst = storage.export_bin(SCRIPTS_DIR, name, PREFIX_BIN, force=force, interpreter_path=interp)
+            dst = storage.export_bin(SCRIPTS_DIR, name, PREFIX_BIN, force=force)
             print(f"Installed to {dst}")
+        except FileNotFoundError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            return 1
         except FileExistsError as e:
             print(f"Error: {e} (use --force to overwrite)", file=sys.stderr)
             return 1

@@ -30,7 +30,7 @@
         <input type="password" id="token-input" placeholder="Paste session token..." autocomplete="off" spellcheck="false">
         <button type="submit" class="btn-primary">Connect</button>
     </form>
-    <div id="token-error" class="text-muted" style="font-size:12px;"></div>
+    <div id="token-error" class="text-muted"></div>
 </div>
 
 <!-- Server stopped screen -->
@@ -48,6 +48,7 @@
 <div id="app">
     <!-- Header -->
     <header id="header" role="banner">
+        <button id="btn-menu" class="btn-icon mobile-menu-btn" aria-label="Open file list" title="Open file list">&#9776;</button>
         <div id="logo" aria-label="Script Editor">
             <img src="./icon.svg" alt="" width="24" height="24" aria-hidden="true">
             Script Editor
@@ -98,6 +99,9 @@
             <button id="btn-delete" class="btn-toolbar danger" title="Delete script" aria-label="Delete">
                 &#128465;
             </button>
+            <button id="btn-exec-toggle" class="btn-toolbar" title="Toggle executable" aria-label="Toggle executable">+x</button>
+            <button id="btn-backups" class="btn-toolbar" title="Backups" aria-label="Backups">&#128197;</button>
+            <button id="btn-export" class="btn-toolbar" title="Export" aria-label="Export">&#8599;</button>
             <div id="toolbar-spacer"></div>
             <button id="btn-save-local" class="btn-toolbar" title="Save to local file" aria-label="Save local">
                 &#11015;
@@ -144,7 +148,7 @@
             <div id="output-header">
                 <span id="output-title">Output</span>
                 <span id="output-status"></span>
-                <div style="flex:1"></div>
+                <div class="output-flex-spacer"></div>
                 <button id="btn-output-close" class="btn-sm" aria-label="Close output">&#10005;</button>
             </div>
             <div id="output-content" aria-live="polite"></div>
@@ -170,8 +174,8 @@
     <div class="modal">
         <div class="modal-title" id="new-file-modal-title">New Script</div>
         <div class="modal-body">
-            <label for="new-file-name-input" style="display:block;margin-bottom:6px;font-size:13px;">File name</label>
-            <input type="text" id="new-file-name-input" placeholder="e.g. myscript.sh" style="width:100%;">
+            <label for="new-file-name-input">File name</label>
+            <input type="text" id="new-file-name-input" placeholder="e.g. myscript.sh">
         </div>
         <div class="modal-actions">
             <button id="btn-new-cancel" class="btn-secondary">Cancel</button>
@@ -182,7 +186,7 @@
 
 <!-- Template picker modal -->
 <div id="template-picker" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="template-picker-title">
-    <div class="modal" style="max-width:540px;">
+    <div class="modal">
         <div class="modal-title" id="template-picker-title">Insert Template</div>
         <div id="template-grid" class="template-grid"></div>
         <div class="modal-actions">
@@ -204,8 +208,38 @@
     </div>
 </div>
 
+<!-- Backups modal -->
+<div id="backups-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="backups-modal-title">
+    <div class="modal">
+        <div class="modal-title" id="backups-modal-title">Backups</div>
+        <div class="modal-body" id="backups-list"></div>
+        <div class="modal-actions">
+            <button id="btn-backups-close" class="btn-secondary">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Export modal -->
+<div id="export-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
+    <div class="modal">
+        <div class="modal-title" id="export-modal-title">Export Script</div>
+        <div class="modal-body">
+            <label><input type="radio" name="export-dest" value="bin" checked> Install to ~/bin</label><br>
+            <label><input type="radio" name="export-dest" value="sdcard"> Copy to /sdcard</label><br>
+            <label><input type="checkbox" id="export-force"> Overwrite if exists</label>
+        </div>
+        <div class="modal-actions">
+            <button id="btn-export-cancel" class="btn-secondary">Cancel</button>
+            <button id="btn-export-confirm" class="btn-primary">Export</button>
+        </div>
+    </div>
+</div>
+
 <!-- Toast notifications -->
 <div id="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+<!-- Sidebar backdrop for mobile -->
+<div id="sidebar-backdrop" class="sidebar-backdrop"></div>
 
 <script type="module" src="./app.js"></script>
 </body>

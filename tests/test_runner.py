@@ -90,3 +90,21 @@ class TestRunWeb(unittest.TestCase):
                 f"#!/usr/bin/env {sys.executable}\nimport sys; sys.stderr.write('error msg\\n')\n")
             result = run_web(str(p), timeout=10)
             self.assertIn("error msg", result["stderr"])
+
+
+class TestRunWebBoundedMemory(unittest.TestCase):
+    def test_large_output_bounded(self):
+        """Output much larger than MAX_OUTPUT must still return bounded result."""
+        from script_editor.runner import run_web, MAX_OUTPUT
+        import sys, pathlib, tempfile
+        with tempfile.TemporaryDirectory() as td:
+            p = pathlib.Path(td) / "big.py"
+            p.write_text(
+                f"#!/usr/bin/env {sys.executable}\n"
+                f"import sys\n"
+                f"sys.stdout.write('x' * {MAX_OUTPUT * 10})\n"
+            )
+            result = run_web(str(p), timeout=15)
+            total = len(result['stdout']) + len(result['stderr'])
+            self.assertLessEqual(total, MAX_OUTPUT)
+            self.assertTrue(result['truncated'])

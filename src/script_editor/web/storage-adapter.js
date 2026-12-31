@@ -7,10 +7,35 @@ const STORE_SCRIPTS = "scripts";
 const STORE_BACKUPS = "backups";
 const LS_DRAFT_PREFIX = "se_draft_";
 const TOKEN_KEY = "script_editor_token";
+const CRASH_DRAFT_PREFIX = "se_crash_";
+
+export function saveCrashDraft(mode, name, content) {
+    try {
+        localStorage.setItem(CRASH_DRAFT_PREFIX + mode + ":" + name, content);
+    } catch (_) {}
+}
+
+export function getCrashDraft(mode, name) {
+    try {
+        return localStorage.getItem(CRASH_DRAFT_PREFIX + mode + ":" + name);
+    } catch (_) { return null; }
+}
+
+export function clearCrashDraft(mode, name) {
+    try {
+        localStorage.removeItem(CRASH_DRAFT_PREFIX + mode + ":" + name);
+    } catch (_) {}
+}
 
 // ============================================================
 // Mode detection
 // ============================================================
+
+function _isLoopback() {
+    if (typeof window === "undefined") return false;
+    const h = window.location.hostname;
+    return h === "127.0.0.1" || h === "localhost" || h === "::1" || h === "[::1]";
+}
 
 export async function detectMode() {
     try {
@@ -24,7 +49,7 @@ export async function detectMode() {
     } catch (_) {
         // server not available
     }
-    return "standalone";
+    return _isLoopback() ? "stopped" : "standalone";
 }
 
 // ============================================================
@@ -70,9 +95,11 @@ class TermuxAdapter {
     }
 
     async save(name, content, executable) {
+        const body = { name, content };
+        if (executable !== undefined) body.executable = !!executable;
         const resp = await this._fetch("./api/save", {
             method: "POST",
-            body: JSON.stringify({ name, content, executable: !!executable }),
+            body: JSON.stringify(body),
         });
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.error || "save failed");
@@ -106,8 +133,15 @@ class TermuxAdapter {
         return data;
     }
 
-    async exportFile(_name, _dest) {
-        throw new Error("Export not available in browser; use the CLI");
+    async exportFile(name, dest, force = false) {
+        const resp = await this._fetch("./api/export", {
+            method: "POST",
+            body: JSON.stringify({ name, dest: dest || "bin", force }),
+        });
+        const data = await resp.json();
+        if (resp.status === 409) throw Object.assign(new Error(data.error || "File exists"), { code: 409 });
+        if (!resp.ok) throw new Error(data.error || "export failed");
+        return data;
     }
 
     async validate(name, content) {
@@ -222,7 +256,7 @@ function dbGetAllByIndex(db, store, indexName, key) {
 // Standalone Adapter (IndexedDB)
 // ============================================================
 
-class StandaloneAdapter {
+export class StandaloneAdapter {
     constructor() {
         this._db = null;
         this._templates = null;
@@ -427,6 +461,9 @@ export function clearStoredToken() {
 
 export async function createAdapter() {
     const mode = await detectMode();
+    if (mode === "stopped") {
+        return { adapter: null, mode: "stopped" };
+    }
     if (mode === "termux") {
         const token = getStoredToken();
         if (!token) {

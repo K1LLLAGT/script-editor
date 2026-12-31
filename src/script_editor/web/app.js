@@ -2,7 +2,7 @@
 // Copyright (c) 2026 K1LLLAGT - MIT License
 "use strict";
 
-import { createAdapter, getStoredToken, setStoredToken, clearStoredToken } from "./storage-adapter.js";
+import { createAdapter, getStoredToken, setStoredToken, clearStoredToken, StandaloneAdapter, saveCrashDraft, getCrashDraft, clearCrashDraft } from "./storage-adapter.js";
 import { validateClient } from "./validator-client.js";
 
 // ============================================================
@@ -11,6 +11,7 @@ import { validateClient } from "./validator-client.js";
 let _adapter = null;
 let _mode = null; // "termux" | "standalone" | "locked" | "stopped"
 let _currentFile = null;
+let _currentExec = false;
 let _unsaved = false;
 let _fontSize = 14;
 let _templates = [];
@@ -159,7 +160,7 @@ function renderFileList(files) {
             item.appendChild(ex);
         }
 
-        item.addEventListener("click", () => openFile(f.name));
+        item.addEventListener("click", () => { openFile(f.name); closeSidebar(); });
         elFileList.appendChild(item);
     }
 }
@@ -187,14 +188,33 @@ async function openFile(name) {
     try {
         const data = await _adapter.read(name);
         _currentFile = name;
-        elEditor.value = data.content;
+        _currentExec = data.executable || false;
+        const draft = getCrashDraft(_mode, name);
+        if (draft !== null && draft !== data.content) {
+            const restoreDraft = await confirm_dialog(
+                "Unsaved Draft Found",
+                `An unsaved draft was found for "${name}" from the last session. Restore it?`,
+                "Restore"
+            );
+            if (restoreDraft) {
+                elEditor.value = draft;
+                setUnsaved(true);
+            } else {
+                clearCrashDraft(_mode, name);
+                elEditor.value = data.content;
+                setUnsaved(false);
+            }
+        } else {
+            elEditor.value = data.content;
+            setUnsaved(false);
+        }
         elCurrentFileName.textContent = name;
-        setUnsaved(false);
         updateStatus();
         updateLineNumbers();
         updateActiveFile(name);
         hideValidation();
         closeOutput();
+        elStatusExec.textContent = _currentExec ? "+x" : "-x";
     } catch (e) {
         showToast("Failed to open: " + e.message, "error");
     }
@@ -203,8 +223,9 @@ async function openFile(name) {
 async function saveFile() {
     if (!_currentFile || !_adapter) return;
     try {
-        await _adapter.save(_currentFile, elEditor.value, false);
+        await _adapter.save(_currentFile, elEditor.value, undefined);
         setUnsaved(false);
+        clearCrashDraft(_mode, _currentFile);
         showToast("Saved " + _currentFile, "success");
         await loadFileList();
     } catch (e) {
@@ -232,6 +253,7 @@ elEditor.addEventListener("input", () => {
     setUnsaved(true);
     updateStatus();
     updateLineNumbers();
+    if (_currentFile) saveCrashDraft(_mode, _currentFile, elEditor.value);
 });
 
 elEditor.addEventListener("scroll", syncLineNumberScroll);
@@ -370,6 +392,32 @@ $("btn-find-close").addEventListener("click", closeFindBar);
 $("btn-find").addEventListener("click", openFindBar);
 
 // ============================================================
+// Mobile menu
+// ============================================================
+const elBtnMenu = $("btn-menu");
+const elSidebar = $("sidebar");
+const elSidebarBackdrop = $("sidebar-backdrop");
+
+if (elBtnMenu) {
+    elBtnMenu.addEventListener("click", () => {
+        elSidebar.classList.toggle("open");
+        elSidebarBackdrop.classList.toggle("visible");
+    });
+}
+
+if (elSidebarBackdrop) {
+    elSidebarBackdrop.addEventListener("click", () => {
+        elSidebar.classList.remove("open");
+        elSidebarBackdrop.classList.remove("visible");
+    });
+}
+
+function closeSidebar() {
+    if (elSidebar) elSidebar.classList.remove("open");
+    if (elSidebarBackdrop) elSidebarBackdrop.classList.remove("visible");
+}
+
+// ============================================================
 // Toolbar buttons
 // ============================================================
 $("btn-save").addEventListener("click", saveFile);
@@ -448,6 +496,105 @@ $("btn-template").addEventListener("click", openTemplatePicker);
 $("btn-toggle-theme").addEventListener("click", () => {
     document.documentElement.classList.toggle("dark");
     document.documentElement.classList.toggle("light");
+});
+
+// Exec toggle
+$("btn-exec-toggle").addEventListener("click", async () => {
+    if (!_currentFile || !_adapter) return;
+    try {
+        _currentExec = !_currentExec;
+        await _adapter.save(_currentFile, elEditor.value, _currentExec);
+        setUnsaved(false);
+        clearCrashDraft(_mode, _currentFile);
+        elStatusExec.textContent = _currentExec ? "+x" : "-x";
+        showToast(_currentExec ? "Marked executable" : "Cleared executable", "success");
+        await loadFileList();
+    } catch (e) {
+        _currentExec = !_currentExec; // revert
+        showToast("Toggle exec failed: " + e.message, "error");
+    }
+});
+
+// Backups button
+$("btn-backups").addEventListener("click", async () => {
+    if (!_currentFile || !_adapter) return;
+    const elBackupsModal = $("backups-modal");
+    const elBackupsList = $("backups-list");
+    elBackupsList.innerHTML = "";
+    try {
+        const backups = await _adapter.listBackups(_currentFile);
+        if (!backups.length) {
+            elBackupsList.textContent = "No backups found.";
+        } else {
+            for (const bid of backups) {
+                const row = document.createElement("div");
+                row.className = "backup-row";
+                const label = document.createElement("span");
+                label.className = "backup-label text-mono";
+                label.textContent = bid;
+                const btn = document.createElement("button");
+                btn.className = "btn-sm";
+                btn.textContent = "Restore";
+                btn.addEventListener("click", async () => {
+                    const ok = await confirm_dialog("Restore Backup", `Restore backup "${bid}" for "${_currentFile}"?`, "Restore");
+                    if (!ok) return;
+                    try {
+                        await _adapter.restoreBackup(_currentFile, bid);
+                        elBackupsModal.classList.add("hidden");
+                        await openFile(_currentFile);
+                        showToast("Backup restored", "success");
+                    } catch (e) {
+                        showToast("Restore failed: " + e.message, "error");
+                    }
+                });
+                row.appendChild(label);
+                row.appendChild(btn);
+                elBackupsList.appendChild(row);
+            }
+        }
+        elBackupsModal.classList.remove("hidden");
+    } catch (e) {
+        showToast("Failed to list backups: " + e.message, "error");
+    }
+});
+
+$("btn-backups-close").addEventListener("click", () => {
+    $("backups-modal").classList.add("hidden");
+});
+
+// Export button
+$("btn-export").addEventListener("click", () => {
+    if (!_currentFile) return;
+    $("export-modal").classList.remove("hidden");
+});
+
+$("btn-export-cancel").addEventListener("click", () => {
+    $("export-modal").classList.add("hidden");
+});
+
+$("btn-export-confirm").addEventListener("click", async () => {
+    if (!_currentFile || !_adapter) return;
+    const dest = document.querySelector('input[name="export-dest"]:checked');
+    const force = $("export-force").checked;
+    $("export-modal").classList.add("hidden");
+    try {
+        const result = await _adapter.exportFile(_currentFile, dest ? dest.value : "bin", force);
+        showToast("Exported to " + (result.path || dest.value), "success");
+    } catch (e) {
+        if (e.code === 409) {
+            const ok = await confirm_dialog("File Exists", e.message + ". Overwrite?", "Overwrite");
+            if (ok) {
+                try {
+                    const result = await _adapter.exportFile(_currentFile, dest ? dest.value : "bin", true);
+                    showToast("Exported to " + (result.path || dest.value), "success");
+                } catch (e2) {
+                    showToast("Export failed: " + e2.message, "error");
+                }
+            }
+        } else {
+            showToast("Export failed: " + e.message, "error");
+        }
+    }
 });
 
 $("btn-font-up").addEventListener("click", () => {
@@ -761,19 +908,10 @@ $("token-input-form").addEventListener("submit", async (e) => {
 // Server stopped -> standalone
 // ============================================================
 $("use-standalone-btn").addEventListener("click", async () => {
-    _adapter = null;
-    _mode = "standalone";
-    const { StandaloneAdapter: SA } = await import("./storage-adapter.js").catch(() => ({ StandaloneAdapter: null }));
-    // We use createAdapter with a patched detectMode — just apply standalone directly
     showLoading(true);
     try {
-        const { createAdapter: ca } = await import("./storage-adapter.js");
-        // Force standalone by clearing any token and re-creating
-        clearStoredToken();
-        // createAdapter will return standalone since we're not on a server
-        const result = await ca();
-        _adapter = result.adapter;
-        _mode = result.mode;
+        _adapter = new StandaloneAdapter();
+        _mode = "standalone";
         applyMode(_mode);
         await loadFileList();
     } catch (e) {
