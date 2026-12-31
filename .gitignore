@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.pyo
+dist/
+*.bak
+.env
+.DS_Store
+server*.json
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+*.prompt.md
+script-editor-prompt.md
+script-editor-agents-prompt.md

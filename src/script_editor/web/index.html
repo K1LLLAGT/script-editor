@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Termux-native script editor with web UI">
+    <title>Script Editor</title>
+    <link rel="stylesheet" href="./styles.css">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <meta name="theme-color" content="#1a1a2e">
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div id="loading-overlay" class="visible" role="status" aria-label="Loading">
+    <div class="spinner"></div>
+    <span>Loading Script Editor...</span>
+</div>
+
+<!-- Session locked screen -->
+<div id="session-locked" role="main" aria-label="Session locked">
+    <div class="screen-icon">&#128274;</div>
+    <div class="screen-title">Session Locked</div>
+    <div class="screen-body">
+        The server is running but requires authentication.
+        Enter your session token or restart with <code>script-editor</code> to get a new link.
+    </div>
+    <form id="token-input-form" autocomplete="off">
+        <label class="sr-only" for="token-input">Session Token</label>
+        <input type="password" id="token-input" placeholder="Paste session token..." autocomplete="off" spellcheck="false">
+        <button type="submit" class="btn-primary">Connect</button>
+    </form>
+    <div id="token-error" class="text-muted" style="font-size:12px;"></div>
+</div>
+
+<!-- Server stopped screen -->
+<div id="server-stopped" role="main" aria-label="Server stopped">
+    <div class="screen-icon">&#128684;</div>
+    <div class="screen-title">Server Not Running</div>
+    <div class="screen-body">
+        No Script Editor server was found. Run <code>script-editor</code> in Termux to start the server,
+        or use <strong>standalone mode</strong> to edit files locally in this browser.
+    </div>
+    <button id="use-standalone-btn" class="btn-primary">Use Standalone Mode</button>
+</div>
+
+<!-- Main app -->
+<div id="app">
+    <!-- Header -->
+    <header id="header" role="banner">
+        <div id="logo" aria-label="Script Editor">
+            <img src="./icon.svg" alt="" width="24" height="24" aria-hidden="true">
+            Script Editor
+        </div>
+        <span id="mode-badge" aria-label="Mode">Termux</span>
+        <span id="unsaved-badge" aria-live="polite">Unsaved</span>
+        <div id="header-spacer"></div>
+        <div id="header-actions">
+            <button id="btn-toggle-theme" class="btn-icon" title="Toggle light/dark mode" aria-label="Toggle theme">&#9788;</button>
+        </div>
+    </header>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" aria-label="File list">
+        <div id="sidebar-header">
+            <span id="sidebar-title">Scripts</span>
+            <button id="btn-refresh-list" class="btn-sm" title="Refresh file list" aria-label="Refresh">&#8635;</button>
+        </div>
+        <div id="file-list" role="listbox" aria-label="Script files"></div>
+        <div id="sidebar-footer">
+            <button id="btn-new-file" class="btn-full">&#43; New Script</button>
+            <button id="btn-open-local" class="btn-full">&#128194; Open Local File</button>
+        </div>
+    </aside>
+
+    <!-- Main editor area -->
+    <main id="main" role="main">
+        <!-- Toolbar -->
+        <div id="editor-toolbar" role="toolbar" aria-label="Editor actions">
+            <span id="current-file-name" aria-label="Current file">No file open</span>
+            <div class="toolbar-sep"></div>
+            <button id="btn-save" class="btn-toolbar primary" title="Save (Ctrl+S)" aria-label="Save">
+                &#128190; <span>Save</span>
+            </button>
+            <button id="btn-run" class="btn-toolbar success" title="Run script" aria-label="Run">
+                &#9654; <span>Run</span>
+            </button>
+            <button id="btn-validate" class="btn-toolbar" title="Validate syntax" aria-label="Validate">
+                &#10003; <span>Validate</span>
+            </button>
+            <button id="btn-template" class="btn-toolbar" title="Insert template" aria-label="Templates">
+                &#128196; <span>Template</span>
+            </button>
+            <button id="btn-find" class="btn-toolbar" title="Find/Replace (Ctrl+F)" aria-label="Find">
+                &#128269;
+            </button>
+            <div class="toolbar-sep"></div>
+            <button id="btn-delete" class="btn-toolbar danger" title="Delete script" aria-label="Delete">
+                &#128465;
+            </button>
+            <div id="toolbar-spacer"></div>
+            <button id="btn-save-local" class="btn-toolbar" title="Save to local file" aria-label="Save local">
+                &#11015;
+            </button>
+            <div id="font-size-control" aria-label="Font size">
+                <button id="btn-font-down" title="Decrease font size" aria-label="Decrease font">A-</button>
+                <span id="font-size-display">14</span>
+                <button id="btn-font-up" title="Increase font size" aria-label="Increase font">A+</button>
+            </div>
+        </div>
+
+        <!-- Editor -->
+        <div id="editor-container">
+            <div id="line-numbers" aria-hidden="true">1</div>
+            <textarea
+                id="editor"
+                spellcheck="false"
+                autocorrect="off"
+                autocapitalize="off"
+                autocomplete="off"
+                aria-label="Script editor"
+                aria-multiline="true"
+                placeholder="Open or create a script to begin editing..."></textarea>
+        </div>
+
+        <!-- Find/Replace bar -->
+        <div id="find-bar" role="search" aria-label="Find and replace">
+            <label class="sr-only" for="find-input">Find</label>
+            <input type="text" id="find-input" placeholder="Find..." aria-label="Search term">
+            <label class="sr-only" for="replace-input">Replace</label>
+            <input type="text" id="replace-input" placeholder="Replace..." aria-label="Replacement text">
+            <button id="btn-find-prev" class="btn-sm" aria-label="Find previous">&#8593;</button>
+            <button id="btn-find-next" class="btn-sm" aria-label="Find next">&#8595;</button>
+            <button id="btn-replace-one" class="btn-sm" aria-label="Replace">Replace</button>
+            <button id="btn-replace-all" class="btn-sm" aria-label="Replace all">All</button>
+            <button id="btn-find-close" class="btn-sm" aria-label="Close find bar">&#10005;</button>
+        </div>
+
+        <!-- Validation results -->
+        <div id="validation-results" aria-live="polite" aria-label="Validation results"></div>
+
+        <!-- Output drawer -->
+        <div id="output-drawer" aria-label="Script output">
+            <div id="output-header">
+                <span id="output-title">Output</span>
+                <span id="output-status"></span>
+                <div style="flex:1"></div>
+                <button id="btn-output-close" class="btn-sm" aria-label="Close output">&#10005;</button>
+            </div>
+            <div id="output-content" aria-live="polite"></div>
+        </div>
+    </main>
+
+    <!-- Status bar -->
+    <div id="statusbar" role="status" aria-label="Editor status">
+        <span class="statusbar-item" id="status-lang">-</span>
+        <span class="statusbar-sep"></span>
+        <span class="statusbar-item" id="status-eol">LF</span>
+        <span class="statusbar-sep"></span>
+        <span class="statusbar-item" id="status-lines">0 lines</span>
+        <span class="statusbar-sep"></span>
+        <span class="statusbar-item" id="status-exec">-</span>
+        <div id="statusbar-spacer"></div>
+        <span class="statusbar-item text-muted" id="status-mode">-</span>
+    </div>
+</div>
+
+<!-- New file modal -->
+<div id="new-file-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="new-file-modal-title">
+    <div class="modal">
+        <div class="modal-title" id="new-file-modal-title">New Script</div>
+        <div class="modal-body">
+            <label for="new-file-name-input" style="display:block;margin-bottom:6px;font-size:13px;">File name</label>
+            <input type="text" id="new-file-name-input" placeholder="e.g. myscript.sh" style="width:100%;">
+        </div>
+        <div class="modal-actions">
+            <button id="btn-new-cancel" class="btn-secondary">Cancel</button>
+            <button id="btn-new-confirm" class="btn-primary">Create</button>
+        </div>
+    </div>
+</div>
+
+<!-- Template picker modal -->
+<div id="template-picker" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="template-picker-title">
+    <div class="modal" style="max-width:540px;">
+        <div class="modal-title" id="template-picker-title">Insert Template</div>
+        <div id="template-grid" class="template-grid"></div>
+        <div class="modal-actions">
+            <button id="btn-template-cancel" class="btn-secondary">Cancel</button>
+            <button id="btn-template-confirm" class="btn-primary">Insert</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirmation dialog -->
+<div id="confirm-dialog" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title">
+    <div class="modal">
+        <div class="modal-title" id="confirm-dialog-title">Confirm</div>
+        <div class="modal-body" id="confirm-dialog-body"></div>
+        <div class="modal-actions">
+            <button id="btn-confirm-cancel" class="btn-secondary">Cancel</button>
+            <button id="btn-confirm-ok" class="btn-danger-confirm">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast notifications -->
+<div id="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

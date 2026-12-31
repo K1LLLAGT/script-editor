@@ -1,0 +1,39 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check tag matches VERSION
+        run: |
+          TAG="${GITHUB_REF#refs/tags/v}"
+          VERSION="$(cat VERSION)"
+          if [ "$TAG" != "$VERSION" ]; then
+            echo "Tag $TAG does not match VERSION $VERSION" >&2
+            exit 1
+          fi
+      - name: Lint
+        run: ./scripts/lint.sh
+      - name: Test
+        run: ./scripts/test.sh
+      - name: Build
+        run: ./scripts/build.sh
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(cat VERSION)"
+          gh release create "v${VERSION}" \
+            --title "Script Editor v${VERSION}" \
+            --notes-file CHANGELOG.md \
+            dist/script-editor-${VERSION}.tar.gz \
+            dist/script-editor-${VERSION}.zip \
+            dist/SHA256SUMS.txt
