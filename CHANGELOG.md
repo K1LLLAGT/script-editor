@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Nothing yet.
 
+## [0.1.2] - 2026-12-31
+
+### Changed
+- Web UI redesign: new Obsidian dark palette (`#111113` background, `#9583ff` violet accent), tighter layout (44 px header, 220 px sidebar, 24 px status bar), frosted-glass modals, dimmed line numbers, left-border toast style, smooth mobile slide animation, and updated `theme-color` meta.
+
 ## [0.1.1] - 2026-12-31
 
 ### Fixed
@@ -66,5 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Log redaction for query strings containing tokens.
 - Wake-lock management via `termux-wake-lock` / `termux-wake-unlock`.
 
-[Unreleased]: https://github.com/K1LLLAGT/script-editor/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/K1LLLAGT/script-editor/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/K1LLLAGT/script-editor/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/K1LLLAGT/script-editor/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/K1LLLAGT/script-editor/releases/tag/v0.1.0
